@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SdPH:EpDT — Interpolation-Fields Theoretical Framework</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        darkBg: '#090d16',
+                        cardBg: '#111726',
+                        borderBg: '#1b2438',
+                        neonGreen: '#00ff87',
+                        neonPurple: '#a855f7',
+                        neonAmber: '#ffb703',
+                        softText: '#94a3b8'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #090d16;
+            color: #e2e8f0;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        .glow-green {
+            text-shadow: 0 0 15px rgba(0, 255, 135, 0.5);
+        }
+        .glow-purple {
+            text-shadow: 0 0 15px rgba(168, 85, 247, 0.5);
+        }
+        .box-glow-green {
+            box-shadow: 0 0 25px rgba(0, 255, 135, 0.15);
+        }
+        .box-glow-purple {
+            box-shadow: 0 0 25px rgba(168, 85, 247, 0.15);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090d16;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1b2438;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #00ff87;
+        }
+        canvas {
+            touch-action: none;
+        }
+        /* Lock overlay blur effect */
+        .page-blur {
+            filter: blur(12px);
+            pointer-events: none;
+            user-select: none;
+            transition: filter 0.8s ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-neonGreen selection:text-black">
+
+    <!-- Security Gate Modal Overlay -->
+    <div id="gateModal" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-darkBg/95 backdrop-blur-xl transition-all duration-700">
+        <div class="max-w-lg w-full bg-cardBg border border-neonGreen/40 rounded-2xl p-6 sm:p-8 relative shadow-2xl box-glow-green text-center space-y-6">
+            
+            <div class="w-16 h-16 rounded-2xl bg-neonGreen/10 border border-neonGreen/40 mx-auto flex items-center justify-center text-neonGreen text-2xl shadow-inner">
+                <i class="fa-solid fa-lock"></i>
+            </div>
+
+            <div>
+                <span class="font-mono text-xs text-neonGreen uppercase tracking-widest bg-neonGreen/10 px-3 py-1 rounded-full border border-neonGreen/30 inline-block mb-3">
+                    Restricted Access — Peer Verification
+                </span>
+                <h2 class="text-2xl font-bold font-mono text-white">SdPH : EpDT Gatekeeper</h2>
+            </div>
+
+            <div class="bg-darkBg/80 p-4 rounded-xl border border-borderBg font-mono text-xs text-left text-softText leading-relaxed space-y-2 relative overflow-hidden group">
+                <!-- kMotif Convex Polygon Image Component with Globular Fields 40 & 70 -->
+                <div class="absolute top-2 right-2 flex items-center gap-2 bg-darkBg/90 backdrop-blur-md px-2 py-1 rounded-lg border border-neonPurple/40 shadow-md">
+                    <img src="watermarked_img_9801198898163050776.jpg" alt="kMotif Convex Irregular Polygon" class="w-12 h-12 object-cover rounded-md border border-neonGreen/50 shadow-inner group-hover:scale-105 transition duration-300">
+                    <div class="flex flex-col text-[9px] font-mono leading-tight">
+                        <span class="text-neonGreen font-bold flex items-center gap-1">
+                            <i class="fa-solid fa-shapes text-[8px]"></i> kMotif
+                        </span>
+                        <span class="text-neonPurple">&Omega;<sub>40</sub> &middot; &Omega;<sub>70</sub></span>
+                    </div>
+                </div>
+
+                <p class="text-slate-300 font-semibold pr-24"><i class="fa-solid fa-terminal text-neonGreen mr-1.5"></i> Verification Challenge:</p>
+                <p class="text-white italic pr-4">
+                    "What area is formed by the simple encoding <span class="text-neonGreen">|3n-2|{-2,5}</span> about a trivial turnbasis, with convexity (think Vitali)?"
+                </p>
+            </div>
+
+            <!-- Lock Form -->
+            <form onsubmit="verifyGate(event)" class="space-y-4">
+                <div>
+                    <input 
+                        type="text" 
+                        id="gateAnswer" 
+                        placeholder="Enter numerical area resolution..." 
+                        class="w-full bg-darkBg border border-borderBg focus:border-neonGreen focus:ring-1 focus:ring-neonGreen rounded-xl px-4 py-3 text-center text-white font-mono text-lg outline-none transition placeholder:text-slate-600"
+                        autocomplete="off"
+                        required
+                    />
+                </div>
+
+                <div id="gateError" class="hidden text-xs font-mono text-rose-400 bg-rose-500/10 border border-rose-500/30 p-2.5 rounded-lg flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span>Access Denied: Invalid Field Area Resolution</span>
+                </div>
+
+                <button 
+                    type="submit" 
+                    class="w-full py-3.5 rounded-xl font-mono text-xs font-bold uppercase tracking-widest bg-neonGreen text-black hover:bg-emerald-300 transition duration-300 shadow-lg shadow-neonGreen/20 flex items-center justify-center gap-2"
+                >
+                    <i class="fa-solid fa-key"></i> Authenticate Access
+                </button>
+            </form>
+
+            <div class="text-[10px] font-mono text-slate-500 uppercase tracking-widest">
+                State-Dependent Path History vs Entwined-Path Degree Theoretics
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Wrapper (blurred until unlocked) -->
+    <div id="mainPageContent" class="page-blur transition-all duration-800">
+
+    <!-- Top Navigation Bar -->
+    <header class="border-b border-borderBg/80 bg-darkBg/90 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <span class="w-3 h-3 rounded-full bg-neonGreen animate-ping"></span>
+                <span class="font-mono text-xl font-bold tracking-wider text-white">SdPH<span class="text-neonPurple">:</span>EpDT</span>
+            </div>
+            <nav class="hidden md:flex items-x space-x-8 font-mono text-xs uppercase tracking-widest text-softText">
+                <a href="#simulator" class="hover:text-neonGreen transition">Simulator</a>
+                <a href="#matrix" class="hover:text-neonGreen transition">Comparison</a>
+                <a href="#formalisms" class="hover:text-neonGreen transition">Formalisms</a>
+                <a href="#consensus" class="hover:text-neonGreen transition">Poll</a>
+                <a href="#downloads" class="hover:text-neonGreen transition">Papers</a>
+            </nav>
+            <div>
+                <a href="#downloads" class="px-4 py-2 text-xs font-mono rounded-lg bg-neonGreen/10 text-neonGreen border border-neonGreen/30 hover:bg-neonGreen hover:text-black transition duration-300">
+                    <i class="fa-solid fa-file-code mr-1"></i> Specification
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero / Header Section -->
+    <section class="relative py-16 md:py-24 overflow-hidden border-b border-borderBg">
+        <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#00ff87_1px,transparent_1px)] [background-size:24px_24px]"></div>
+        <div class="max-w-5xl mx-auto px-4 text-center relative z-10">
+            <div class="inline-block px-3 py-1 mb-6 text-xs font-mono font-semibold uppercase tracking-widest text-neonGreen bg-neonGreen/10 border border-neonGreen/30 rounded-full">
+                Theoretical Physics & Dynamic Interpolation
+            </div>
+            
+            <h1 class="text-4xl md:text-6xl lg:text-7xl font-black text-white tracking-tight leading-none mb-4">
+                <span class="text-neonGreen glow-green">SdPH</span> vs <span class="text-neonPurple glow-purple">EpDT</span>
+            </h1>
+            
+            <p class="text-lg md:text-2xl text-slate-300 font-light max-w-3xl mx-auto mb-6">
+                State-dependent Path History vs. Entwined-path Degree Theoretics
+            </p>
+            
+            <div class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-cardBg border border-neonAmber/40 text-neonAmber font-mono text-sm mb-8">
+                <i class="fa-solid fa-circle-question"></i>
+                <span>Which of the Two will Resolve Interpolation-Fields?</span>
+            </div>
+
+            <p class="text-softText text-sm md:text-base max-w-3xl mx-auto leading-relaxed">
+                Interpolation-fields represent boundary regions in high-dimensional non-linear dynamical systems where conventional continuum models fracture. This treatise presents two paradigm solutions: <strong>SdPH</strong> (memory-accumulative, trajectory-bound continuous field corrections) versus <strong>EpDT</strong> (topology-based, harmonic graph degree entwining).
+            </p>
+        </div>
+    </section>
+
+    <!-- Interactive Simulator Canvas -->
+    <section id="simulator" class="py-12 bg-darkBg border-b border-borderBg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-end justify-between mb-8">
+                <div>
+                    <h2 class="text-2xl md:text-3xl font-bold text-white font-mono flex items-center gap-3">
+                        <i class="fa-solid fa-microchip text-neonGreen"></i> Interpolation-Field Visualizer
+                    </h2>
+                    <p class="text-softText text-sm mt-1">Real-time simulation of trajectory boundary resolution dynamics.</p>
+                </div>
+                
+                <!-- Mode Toggle -->
+                <div class="mt-4 md:mt-0 flex p-1 bg-cardBg rounded-xl border border-borderBg">
+                    <button id="btnSdph" onclick="setMode('sdph')" class="px-5 py-2.5 rounded-lg text-xs font-mono font-bold transition duration-300 flex items-center gap-2 bg-neonGreen/20 text-neonGreen border border-neonGreen/50 shadow-lg shadow-neonGreen/10">
+                        <i class="fa-solid fa-route"></i> SdPH Mode
+                    </button>
+                    <button id="btnEpdt" onclick="setMode('epdt')" class="px-5 py-2.5 rounded-lg text-xs font-mono font-bold transition duration-300 flex items-center gap-2 text-softText hover:text-white">
+                        <i class="fa-solid fa-circle-nodes"></i> EpDT Mode
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                <!-- Canvas Container -->
+                <div class="lg:col-span-3 bg-cardBg border border-borderBg rounded-2xl p-4 relative flex flex-col justify-between box-glow-green min-h-[450px]" id="canvasContainer">
+                    <div class="absolute top-6 left-6 z-10 flex items-center gap-3 bg-darkBg/80 backdrop-blur px-3 py-1.5 rounded-lg border border-borderBg text-xs font-mono">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span id="modeStatusText" class="text-neonGreen font-bold">MODE: SdPH (Path History Active)</span>
+                    </div>
+
+                    <canvas id="fieldCanvas" class="w-full h-full min-h-[400px] rounded-xl cursor-crosshair"></canvas>
+
+                    <!-- Overlay Legend -->
+                    <div class="mt-3 flex flex-wrap items-center justify-between text-xs font-mono text-softText bg-darkBg/50 p-2.5 rounded-lg border border-borderBg/50">
+                        <div class="flex items-center gap-4">
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 bg-neonGreen inline-block"></span> SdPH Squares</span>
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 bg-neonPurple flex items-center justify-center text-[9px] font-bold text-black">+</span> EpDT kMotifs</span>
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-neonAmber"></span> Resonance Nodes</span>
+                        </div>
+                        <div class="text-right">Interactive: Click & Drag on Canvas to Inject Disturbances</div>
+                    </div>
+                </div>
+
+                <!-- Control Panel Sidebar -->
+                <div class="bg-cardBg border border-borderBg rounded-2xl p-6 flex flex-col justify-between space-y-6">
+                    <div>
+                        <h3 class="text-sm font-mono uppercase font-bold text-white border-b border-borderBg pb-3 mb-6 flex items-center gap-2">
+                            <i class="fa-solid fa-sliders text-neonGreen"></i> Field Controls
+                        </h3>
+
+                        <!-- Field Density Slider -->
+                        <div class="space-y-2 mb-6">
+                            <div class="flex justify-between text-xs font-mono">
+                                <label for="fieldDensity" class="text-softText">Field Density (N)</label>
+                                <span id="densityVal" class="text-neonGreen">35</span>
+                            </div>
+                            <input type="range" id="fieldDensity" min="15" max="75" value="35" class="w-full accent-neonGreen bg-darkBg rounded-lg h-2 cursor-pointer">
+                        </div>
+
+                        <!-- Path History Memory (t) Slider -->
+                        <div class="space-y-2 mb-6">
+                            <div class="flex justify-between text-xs font-mono">
+                                <label for="pathMemory" class="text-softText">Path Memory (t_decay)</label>
+                                <span id="memoryVal" class="text-neonGreen">0.82</span>
+                            </div>
+                            <input type="range" id="pathMemory" min="0.1" max="1.0" step="0.05" value="0.82" class="w-full accent-neonGreen bg-darkBg rounded-lg h-2 cursor-pointer">
+                        </div>
+
+                        <!-- Epsilon-Status Drift (ε-tail) Slider -->
+                        <div class="space-y-2 mb-6">
+                            <div class="flex justify-between text-xs font-mono">
+                                <label for="epsilonDrift" class="text-softText">&epsilon;-Status Drift (&Delta;&epsilon;)</label>
+                                <span id="epsilonVal" class="text-neonAmber">0.35</span>
+                            </div>
+                            <input type="range" id="epsilonDrift" min="0.05" max="1.0" step="0.05" value="0.35" class="w-full accent-neonAmber bg-darkBg rounded-lg h-2 cursor-pointer">
+                        </div>
+
+                        <!-- Entwining Degree (\delta) Slider -->
+                        <div class="space-y-2 mb-6">
+                            <div class="flex justify-between text-xs font-mono">
+                                <label for="entwineDegree" class="text-softText">Entwine Degree (&delta;)</label>
+                                <span id="entwineVal" class="text-neonPurple">4.50</span>
+                            </div>
+                            <input type="range" id="entwineDegree" min="1.0" max="10.0" step="0.25" value="4.50" class="w-full accent-neonPurple bg-darkBg rounded-lg h-2 cursor-pointer">
+                        </div>
+
+                        <!-- Perturbation Pulse Button -->
+                        <button onclick="injectPerturbation()" class="w-full py-3 rounded-xl font-mono text-xs font-bold uppercase tracking-wider bg-neonPurple/10 text-neonPurple border border-neonPurple/30 hover:bg-neonPurple hover:text-black transition duration-300 flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-bolt"></i> Inject Singularity Pulse
+                        </button>
+                    </div>
+
+                    <!-- Live Metric Readout -->
+                    <div class="bg-darkBg/80 p-4 rounded-xl border border-borderBg font-mono text-xs space-y-2">
+                        <div class="flex justify-between text-softText">
+                            <span>Field Divergence:</span>
+                            <span id="divMetric" class="text-white">0.0034</span>
+                        </div>
+                        <div class="flex justify-between text-softText">
+                            <span>&epsilon;-Residual Variance:</span>
+                            <span id="epsilonMetric" class="text-neonAmber">&plusmn;0.0412</span>
+                        </div>
+                        <div class="flex justify-between text-softText">
+                            <span>Redout Mitigation:</span>
+                            <span id="redoutMetric" class="text-emerald-400">98.4%</span>
+                        </div>
+                        <div class="flex justify-between text-softText">
+                            <span>Spectral Convergence:</span>
+                            <span id="specMetric" class="text-neonGreen">1.24 Hz</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Conceptual Comparison Matrix -->
+    <section id="matrix" class="py-16 bg-darkBg/50 border-b border-borderBg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-12">
+                <h2 class="text-3xl font-bold text-white font-mono tracking-tight">Theoretical Comparison Matrix</h2>
+                <p class="text-softText mt-2 text-sm">Evaluating systemic properties across interpolation boundary states.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- SdPH Card -->
+                <div class="bg-cardBg border border-neonGreen/30 rounded-2xl p-6 relative overflow-hidden group hover:border-neonGreen transition duration-300 box-glow-green">
+                    <div class="absolute -right-10 -top-10 w-32 h-32 bg-neonGreen/5 rounded-full blur-2xl"></div>
+                    <div class="flex items-center justify-between mb-6">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 rounded-xl bg-neonGreen/10 border border-neonGreen/40 flex items-center justify-center text-neonGreen font-mono font-bold text-lg">
+                                &int;
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold text-white font-mono">SdPH Framework</h3>
+                                <p class="text-xs text-neonGreen">State-dependent Path History</p>
+                            </div>
+                        </div>
+                        <span class="text-xs font-mono bg-neonGreen/10 text-neonGreen px-2.5 py-1 rounded border border-neonGreen/20">Continuous</span>
+                    </div>
+
+                    <ul class="space-y-4 text-sm text-softText">
+                        <li class="flex items-start gap-3">
+                            <i class="fa-solid fa-check text-neonGreen mt-1"></i>
+                            <div>
+                                <strong class="text-slate-200">Path-Dependent Evaluation:</strong> Field states are integrated along dynamic particle trajectories $x(\tau)$, creating temporal memory hulls.
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i class="fa-solid fa-check text-neonGreen mt-1"></i>
+                            <div>
+                                <strong class="text-slate-200">State Memory Hysteresis:</strong> Local field parameters decay non-linearly, dampening extreme gradient spikes over temporal bounds.
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i class="fa-solid fa-check text-neonGreen mt-1"></i>
+                            <div>
+                                <strong class="text-slate-200">Redout / Collision Mitigation:</strong> Resolves field singularities by dissipating localized momentum into historical path buffers.
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i class="fa-solid fa-check text-neonGreen mt-1"></i>
+                            <div>
+                                <strong class="text-slate-200">Dynamic State Updates:</strong> Lagged phase-space transitions adaptively smooth discontinuities across interpolation regions.
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- EpDT Card -->
+                <div class="bg-cardBg border border-neonPurple/30 rounded-2xl p-6 relative overflow-hidden group hover:border-neonPurple transition duration-300 box-glow-purple">
+                    <div class="absolute -right-10 -top-10 w-32 h-32 bg-neonPurple/5 rounded-full blur-2xl"></div>
+                    <div class="flex items-center justify-between mb-6">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 rounded-xl bg-neonPurple/10 border border-neonPurple/40 flex items-center justify-center text-neonPurple font-mono font-bold text-lg">
+                                &otimes;
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold text-white font-mono">EpDT Framework</h3>
+                                <p class="text-xs text-neonPurple">Entwined-path Degree Theoretics</p>
+                            </div>
+                        </div>
+                        <span class="text-xs font-mono bg-neonPurple/10 text-neonPurple px-2.5 py-1 rounded border border-neonPurple/20">Discrete Topological</span>
+                    </div>
+
+                    <ul class="space-y-4 text-sm text-softText">
+                        <li class="flex items-start gap-3">
+                            <i class="fa-solid fa-check text-neonPurple mt-1"></i>
+                            <div>
+                                <strong class="text-slate-200">Graph Push/Pull Dynamics:</strong> Fields modeled as dual graph networks where node connection density dictates local metric tensor curvature.
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i class="fa-solid fa-check text-neonPurple mt-1"></i>
+                            <div>
+                                <strong class="text-slate-200">Degree-Theoretical Entwining:</strong> Topological tensors entwine node valencies to eliminate boundary divergence.
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i class="fa-solid fa-check text-neonPurple mt-1"></i>
+                            <div>
+                                <strong class="text-slate-200">Spectral Flow Isolation:</strong> Eigenvalues of the graph Laplacian stabilize localized resonance and isolate high-frequency noise.
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i class="fa-solid fa-check text-neonPurple mt-1"></i>
+                            <div>
+                                <strong class="text-slate-200">Node-Degree Bounding:</strong> Enforces global invariants on connectivity matrices, guaranteeing non-singular interpolation fields.
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Theoretical Breakdown & Formalisms -->
+    <section id="formalisms" class="py-16 bg-darkBg border-b border-borderBg">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <span class="font-mono text-xs text-neonGreen uppercase tracking-widest">Mathematical Specification</span>
+                <h2 class="text-3xl font-bold text-white font-mono mt-1">Formalisms & Governing Equations</h2>
+            </div>
+
+            <!-- Equations Display -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+                <!-- SdPH Formalism -->
+                <div class="bg-cardBg border border-borderBg rounded-2xl p-6 font-mono">
+                    <h3 class="text-sm text-neonGreen font-bold uppercase mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-square-root-variable"></i> SdPH State Accumulator
+                    </h3>
+                    <div class="bg-darkBg p-4 rounded-xl border border-borderBg/80 text-slate-200 text-sm overflow-x-auto mb-4 text-center">
+                        $$\mathcal{S}(t) = \int_{t_0}^{t} \Phi\Big(x(\tau), \dot{x}(\tau)\Big) \cdot e^{-\lambda(t-\tau)} d\tau$$
+                    </div>
+                    <p class="text-xs text-softText leading-relaxed">
+                        Where $\Phi$ describes the phase-velocity state kernel, modulated by temporal decay $\lambda$, ensuring path-history saturation avoids unbounded field divergence.
+                    </p>
+                </div>
+
+                <!-- EpDT Formalism -->
+                <div class="bg-cardBg border border-borderBg rounded-2xl p-6 font-mono">
+                    <h3 class="text-sm text-neonPurple font-bold uppercase mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-diagram-project"></i> EpDT Entwining Tensor
+                    </h3>
+                    <div class="bg-darkBg p-4 rounded-xl border border-borderBg/80 text-slate-200 text-sm overflow-x-auto mb-4 text-center">
+                        $$\mathcal{E}_{ij} = \left( \text{deg}(v_i) \otimes \text{deg}(v_j) \right) \cdot \boldsymbol{\Psi}_{\delta}(d_{ij})$$
+                    </div>
+                    <p class="text-xs text-softText leading-relaxed">
+                        Where $\text{deg}(v)$ is the topological node degree, $\otimes$ denotes matrix Kronecker product, and $\boldsymbol{\Psi}_{\delta}$ is the spectral attenuation envelope across distance $d_{ij}$.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Interpolation-Field Resolution Problem Text Block -->
+            <div class="bg-cardBg border border-borderBg rounded-2xl p-8 space-y-4 leading-relaxed text-softText text-sm">
+                <h3 class="text-xl font-bold text-white font-mono flex items-center gap-2">
+                    <i class="fa-solid fa-book-bookmark text-neonAmber"></i> The Interpolation-Field Resolution Problem
+                </h3>
+                <p>
+                    In non-linear system theory, an <strong>Interpolation-Field</strong> occurs where continuous spatial fields intersect discrete computational boundaries, causing classical finite-element approximations to suffer from non-physical redout, infinite gradient spikes, or high-frequency spectral noise.
+                </p>
+                <p>
+                    <strong>SdPH</strong> solves this problem from a <em>continuous-lag perspective</em>: by storing momentum history directly inside the spacetime metric manifold, high-velocity trajectories damp their own singular states through hereditary integrals.
+                </p>
+                <p>
+                    Conversely, <strong>EpDT</strong> addresses it from a <em>discrete topological perspective</em>: substituting space coordinates with interconnected degree-bound graph networks where energy is distributed along spectral harmonic pathways, rendering true singularities structurally impossible.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Poll / Community Consensus Widget -->
+    <section id="consensus" class="py-16 bg-darkBg/50 border-b border-borderBg">
+        <div class="max-w-4xl mx-auto px-4 text-center">
+            <span class="font-mono text-xs text-neonAmber uppercase tracking-widest">Community Consensus</span>
+            <h2 class="text-3xl font-bold text-white font-mono mt-1 mb-3">Which Paradigm Will Resolve Interpolation-Fields?</h2>
+            <p class="text-softText text-sm mb-8">Cast your vote based on theoretical validity and computational feasibility.</p>
+
+            <div class="bg-cardBg border border-borderBg rounded-2xl p-6 md:p-8 space-y-6 text-left box-glow-green">
+                <!-- Poll Item 1: SdPH -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center text-sm font-mono">
+                        <span class="text-white font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-route text-neonGreen"></i> SdPH (Path-History Dominance)
+                        </span>
+                        <span id="sdphPercent" class="text-neonGreen">42%</span>
+                    </div>
+                    <div class="w-full bg-darkBg h-4 rounded-full overflow-hidden border border-borderBg cursor-pointer" onclick="castVote('sdph')">
+                        <div id="sdphBar" class="bg-neonGreen h-full transition-all duration-500 rounded-full" style="width: 42%"></div>
+                    </div>
+                </div>
+
+                <!-- Poll Item 2: EpDT -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center text-sm font-mono">
+                        <span class="text-white font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-circle-nodes text-neonPurple"></i> EpDT (Entwined-Degree Dominance)
+                        </span>
+                        <span id="epdtPercent" class="text-neonPurple">38%</span>
+                    </div>
+                    <div class="w-full bg-darkBg h-4 rounded-full overflow-hidden border border-borderBg cursor-pointer" onclick="castVote('epdt')">
+                        <div id="epdtBar" class="bg-neonPurple h-full transition-all duration-500 rounded-full" style="width: 38%"></div>
+                    </div>
+                </div>
+
+                <!-- Poll Item 3: Hybrid -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center text-sm font-mono">
+                        <span class="text-white font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-infinity text-neonAmber"></i> Unified Hybrid Field (SdPH + EpDT)
+                        </span>
+                        <span id="hybridPercent" class="text-neonAmber">20%</span>
+                    </div>
+                    <div class="w-full bg-darkBg h-4 rounded-full overflow-hidden border border-borderBg cursor-pointer" onclick="castVote('hybrid')">
+                        <div id="hybridBar" class="bg-neonAmber h-full transition-all duration-500 rounded-full" style="width: 20%"></div>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-borderBg flex flex-col sm:flex-row items-center justify-between text-xs font-mono text-softText gap-4">
+                    <span>Total Peer Votes: <strong id="totalVotes" class="text-white">1,482</strong></span>
+                    <span id="votedBadge" class="hidden text-emerald-400 font-bold"><i class="fa-solid fa-circle-check"></i> Vote Recorded</span>
+                    <span class="text-slate-500">Click any bar above to submit vote</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Downloads & Paper Section -->
+    <section id="downloads" class="py-16 bg-darkBg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-2xl mx-auto mb-12">
+                <h2 class="text-3xl font-bold text-white font-mono">Publications & Header Specifications</h2>
+                <p class="text-softText text-sm mt-2">Access the formal theoretical specification and C++ reference code.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Card 1: Abstract -->
+                <div class="bg-cardBg border border-borderBg rounded-2xl p-6 flex flex-col justify-between hover:border-neonGreen/50 transition">
+                    <div>
+                        <div class="w-10 h-10 rounded-xl bg-neonGreen/10 text-neonGreen flex items-center justify-center mb-4 text-lg">
+                            <i class="fa-solid fa-file-lines"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-white font-mono mb-2">Executive Abstract</h3>
+                        <p class="text-xs text-softText leading-relaxed mb-6">
+                            Complete paper PDF containing formal proofs, phase portrait simulations, and comparative convergence benchmark metrics.
+                        </p>
+                    </div>
+                    <button onclick="triggerDownload('Abstract_SdPH_EpDT_v1.0.pdf')" class="w-full py-2.5 rounded-xl font-mono text-xs font-bold bg-darkBg hover:bg-neonGreen hover:text-black border border-borderBg text-slate-200 transition duration-300 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-download"></i> Download PDF
+                    </button>
+                </div>
+
+                <!-- Card 2: C++ Header Spec -->
+                <div class="bg-cardBg border border-borderBg rounded-2xl p-6 flex flex-col justify-between hover:border-neonPurple/50 transition">
+                    <div>
+                        <div class="w-10 h-10 rounded-xl bg-neonPurple/10 text-neonPurple flex items-center justify-center mb-4 text-lg">
+                            <i class="fa-solid fa-code"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-white font-mono mb-2">C++20 Reference Header</h3>
+                        <p class="text-xs text-softText leading-relaxed mb-6">
+                            Header-only C++ library (`sdph_epdt.hpp`) containing template solvers for path-history memory & degree entwining.
+                        </p>
+                    </div>
+                    <button onclick="triggerDownload('sdph_epdt.hpp')" class="w-full py-2.5 rounded-xl font-mono text-xs font-bold bg-darkBg hover:bg-neonPurple hover:text-black border border-borderBg text-slate-200 transition duration-300 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-file-code"></i> Download .hpp Spec
+                    </button>
+                </div>
+
+                <!-- Card 3: Citation -->
+                <div class="bg-cardBg border border-borderBg rounded-2xl p-6 flex flex-col justify-between hover:border-neonAmber/50 transition">
+                    <div>
+                        <div class="w-10 h-10 rounded-xl bg-neonAmber/10 text-neonAmber flex items-center justify-center mb-4 text-lg">
+                            <i class="fa-solid fa-quote-right"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-white font-mono mb-2">BibTeX Citation</h3>
+                        <p class="text-xs text-softText leading-relaxed mb-6">
+                            Standard academic BibTeX snippet for referencing the SdPH vs EpDT interpolation-field resolution paradigm.
+                        </p>
+                    </div>
+                    <button onclick="copyCitation()" id="citeBtn" class="w-full py-2.5 rounded-xl font-mono text-xs font-bold bg-darkBg hover:bg-neonAmber hover:text-black border border-borderBg text-slate-200 transition duration-300 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-copy"></i> Copy Citation
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="border-t border-borderBg py-8 bg-darkBg text-center text-xs font-mono text-softText">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div>
+                &copy; 2026 <span class="text-white font-bold">SdPH:EpDT Research Collective</span>. All rights reserved.
+            </div>
+            <div class="flex items-center space-x-6">
+                <span class="text-neonGreen">Status: Peer Review Active</span>
+                <span class="text-slate-600">|</span>
+                <span class="hover:text-white cursor-pointer">Privacy & Terms</span>
+            </div>
+        </div>
+        <div class="mt-4 italic text-slate-500 tracking-wide text-[11px]">
+            "Still playing, patterned rhythm of the greats--'greater before Agamemnon'"
+        </div>
+    </footer>
+
+    </div><!-- End mainPageContent -->
+
+    <!-- Canvas Simulation & Interactive Logic -->
+    <script>
+        // --- Security Gate Logic ---
+        function verifyGate(e) {
+            e.preventDefault();
+            const inputVal = document.getElementById('gateAnswer').value.trim();
+            const gateError = document.getElementById('gateError');
+            const gateModal = document.getElementById('gateModal');
+            const mainPageContent = document.getElementById('mainPageContent');
+
+            if (inputVal === '116') {
+                gateError.classList.add('hidden');
+                
+                // Smooth unlock transition
+                gateModal.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
+                mainPageContent.classList.remove('page-blur');
+
+                setTimeout(() => {
+                    gateModal.style.display = 'none';
+                    // Re-calculate canvas bounds on unlock
+                    initNodes();
+                }, 700);
+            } else {
+                gateError.classList.remove('hidden');
+                const inputElem = document.getElementById('gateAnswer');
+                inputElem.classList.add('border-rose-500', 'animate-shake');
+                setTimeout(() => {
+                    inputElem.classList.remove('border-rose-500', 'animate-shake');
+                }, 600);
+            }
+        }
+
+        // --- Canvas Engine Setup ---
+        const canvas = document.getElementById('fieldCanvas');
+        const ctx = canvas.getContext('2d');
+        let currentMode = 'sdph'; // 'sdph' or 'epdt'
+
+        // Simulation parameters
+        let numNodes = 35;
+        let pathMemory = 0.82;
+        let entwineDegree = 4.5;
+        let epsilonDrift = 0.35; // Epsilon status drift variance
+
+        // UI Controls Bindings
+        const densitySlider = document.getElementById('fieldDensity');
+        const memorySlider = document.getElementById('pathMemory');
+        const entwineSlider = document.getElementById('entwineDegree');
+        const epsilonSlider = document.getElementById('epsilonDrift');
+
+        densitySlider.addEventListener('input', (e) => {
+            numNodes = parseInt(e.target.value);
+            document.getElementById('densityVal').innerText = numNodes;
+            initNodes();
+        });
+
+        memorySlider.addEventListener('input', (e) => {
+            pathMemory = parseFloat(e.target.value);
+            document.getElementById('memoryVal').innerText = pathMemory.toFixed(2);
+        });
+
+        entwineSlider.addEventListener('input', (e) => {
+            entwineDegree = parseFloat(e.target.value);
+            document.getElementById('entwineVal').innerText = entwineDegree.toFixed(2);
+        });
+
+        epsilonSlider.addEventListener('input', (e) => {
+            epsilonDrift = parseFloat(e.target.value);
+            document.getElementById('epsilonVal').innerText = epsilonDrift.toFixed(2);
+        });
+
+        // Resize Canvas dynamically
+        function resizeCanvas() {
+            const container = document.getElementById('canvasContainer');
+            canvas.width = container.clientWidth - 32;
+            canvas.height = Math.max(380, container.clientHeight - 60);
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // Node structure
+        class Node {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 1.5;
+                this.vy = (Math.random() - 0.5) * 1.5;
+                this.radius = Math.random() * 3 + 3;
+                this.history = []; // Primary tail (path history)
+                this.degree = Math.floor(Math.random() * 6) + 1; // For EpDT graph degree
+                this.isPulse = false;
+                this.pulseAge = 0;
+                this.rotation = Math.random() * Math.PI; // Rotation angle for kMotif rendering
+                this.phaseOffset = Math.random() * Math.PI * 2;
+            }
+
+            update(width, height) {
+                // Save past positions for primary tail
+                this.history.push({ x: this.x, y: this.y });
+                if (this.history.length > Math.floor(pathMemory * 30)) {
+                    this.history.shift();
+                }
+
+                this.x += this.vx;
+                this.y += this.vy;
+                this.rotation += 0.02;
+
+                // Bounce from bounds
+                if (this.x < 10 || this.x > width - 10) this.vx *= -1;
+                if (this.y < 10 || this.y > height - 10) this.vy *= -1;
+
+                if (this.isPulse) {
+                    this.pulseAge += 0.05;
+                    if (this.pulseAge > 1) {
+                        this.isPulse = false;
+                        this.pulseAge = 0;
+                    }
+                }
+            }
+        }
+
+        let nodes = [];
+        function initNodes() {
+            resizeCanvas();
+            nodes = [];
+            for (let i = 0; i < numNodes; i++) {
+                nodes.push(new Node(
+                    Math.random() * (canvas.width - 40) + 20,
+                    Math.random() * (canvas.height - 40) + 20
+                ));
+            }
+        }
+
+        // Mode Switching
+        function setMode(mode) {
+            currentMode = mode;
+            const btnSdph = document.getElementById('btnSdph');
+            const btnEpdt = document.getElementById('btnEpdt');
+            const statusText = document.getElementById('modeStatusText');
+            const container = document.getElementById('canvasContainer');
+
+            if (mode === 'sdph') {
+                btnSdph.className = "px-5 py-2.5 rounded-lg text-xs font-mono font-bold transition duration-300 flex items-center gap-2 bg-neonGreen/20 text-neonGreen border border-neonGreen/50 shadow-lg shadow-neonGreen/10";
+                btnEpdt.className = "px-5 py-2.5 rounded-lg text-xs font-mono font-bold transition duration-300 flex items-center gap-2 text-softText hover:text-white";
+                statusText.innerText = "MODE: SdPH (Path History Active)";
+                statusText.className = "text-neonGreen font-bold";
+                container.className = container.className.replace('box-glow-purple', 'box-glow-green');
+            } else {
+                btnEpdt.className = "px-5 py-2.5 rounded-lg text-xs font-mono font-bold transition duration-300 flex items-center gap-2 bg-neonPurple/20 text-neonPurple border border-neonPurple/50 shadow-lg shadow-neonPurple/10";
+                btnSdph.className = "px-5 py-2.5 rounded-lg text-xs font-mono font-bold transition duration-300 flex items-center gap-2 text-softText hover:text-white";
+                statusText.innerText = "MODE: EpDT (Entwined Mesh Active)";
+                statusText.className = "text-neonPurple font-bold";
+                container.className = container.className.replace('box-glow-green', 'box-glow-purple');
+            }
+        }
+
+        // Trigger Singularity Pulse
+        function injectPerturbation() {
+            nodes.forEach(node => {
+                node.vx += (Math.random() - 0.5) * 6;
+                node.vy += (Math.random() - 0.5) * 6;
+                node.isPulse = true;
+            });
+        }
+
+        // Add mouse interaction
+        canvas.addEventListener('mousemove', (e) => {
+            if (e.buttons === 1) { // Mouse down drag
+                const rect = canvas.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+
+                nodes.forEach(node => {
+                    const dx = mouseX - node.x;
+                    const dy = mouseY - node.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 100) {
+                        node.vx += (dx / dist) * 0.5;
+                        node.vy += (dy / dist) * 0.5;
+                    }
+                });
+            }
+        });
+
+        // Animation Loop
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw background grid lines
+            ctx.strokeStyle = '#111726';
+            ctx.lineWidth = 1;
+            const gridSize = 40;
+            for (let x = 0; x < canvas.width; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            for (let y = 0; y < canvas.height; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+
+            const time = Date.now() * 0.003;
+
+            // Update & Draw Nodes based on active mode
+            nodes.forEach((node, i) => {
+                node.update(canvas.width, canvas.height);
+
+                // --- 1. PRIMARY TAIL & SECONDARY SPROUTING EPSILON-TAIL RENDERER ---
+                if (node.history.length > 2) {
+                    // Primary Trajectory Tail
+                    ctx.beginPath();
+                    ctx.moveTo(node.history[0].x, node.history[0].y);
+                    for (let h = 1; h < node.history.length; h++) {
+                        ctx.lineTo(node.history[h].x, node.history[h].y);
+                    }
+                    ctx.strokeStyle = currentMode === 'sdph'
+                        ? `rgba(0, 255, 135, ${0.15 + (pathMemory * 0.5)})`
+                        : `rgba(168, 85, 247, 0.3)`;
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([]);
+                    ctx.stroke();
+
+                    // SECONDARY TAIL: Sprouts differential trajectory off the primary tail representing epsilon-status (\epsilon-drift)
+                    ctx.beginPath();
+                    const midIndex = Math.floor(node.history.length / 2);
+                    const sproutAnchor = node.history[midIndex];
+
+                    ctx.moveTo(sproutAnchor.x, sproutAnchor.y);
+                    
+                    for (let h = midIndex; h < node.history.length; h++) {
+                        const basePt = node.history[h];
+                        const segProgress = (h - midIndex) / (node.history.length - midIndex);
+                        
+                        // Differential angle calculation: harmonic oscillation + micro-jitter
+                        const diffAngle = Math.sin(time * 3 + node.phaseOffset + h) * epsilonDrift * 0.8;
+                        const jitterX = (Math.sin(h * 1.7 + time * 5) * 8 * epsilonDrift);
+                        const jitterY = (Math.cos(h * 2.3 + time * 5) * 8 * epsilonDrift);
+
+                        const spX = basePt.x + Math.cos(diffAngle) * (segProgress * 25 * epsilonDrift) + jitterX;
+                        const spY = basePt.y + Math.sin(diffAngle) * (segProgress * 25 * epsilonDrift) + jitterY;
+
+                        ctx.lineTo(spX, spY);
+                    }
+
+                    // Render Epsilon Sprout Tail with dashed gradient signature
+                    ctx.setLineDash([3, 3]);
+                    ctx.strokeStyle = currentMode === 'sdph' ? '#a855f7' : '#ffb703';
+                    ctx.lineWidth = 1.2;
+                    ctx.stroke();
+                    ctx.setLineDash([]); // reset stroke style
+                }
+
+                if (currentMode === 'sdph') {
+                    // --- SdPH rendering: Squares & Continuous Hysteresis ---
+                    // Singularity/Redout indicator when speed is high
+                    const speed = Math.sqrt(node.vx * node.vx + node.vy * node.vy);
+                    if (speed > 2.5) {
+                        const haloSize = node.radius * 5;
+                        ctx.save();
+                        ctx.translate(node.x, node.y);
+                        ctx.strokeStyle = 'rgba(168, 85, 247, 0.8)';
+                        ctx.fillStyle = 'rgba(168, 85, 247, 0.25)';
+                        ctx.lineWidth = 1.5;
+                        ctx.fillRect(-haloSize / 2, -haloSize / 2, haloSize, haloSize);
+                        ctx.strokeRect(-haloSize / 2, -haloSize / 2, haloSize, haloSize);
+                        ctx.restore();
+                    }
+
+                    // Draw Node as Stylized Neon Square
+                    const sqSize = node.radius * 2.2;
+                    ctx.fillStyle = '#00ff87';
+                    ctx.fillRect(node.x - sqSize / 2, node.y - sqSize / 2, sqSize, sqSize);
+                    
+                    // Square inner core detail
+                    ctx.strokeStyle = '#090d16';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(node.x - sqSize / 2, node.y - sqSize / 2, sqSize, sqSize);
+
+                } else {
+                    // --- EpDT rendering: Entwined Graph Mesh & Miniature kMotif Glyphs ---
+                    for (let j = i + 1; j < nodes.length; j++) {
+                        const other = nodes[j];
+                        const dx = other.x - node.x;
+                        const dy = other.y - node.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+
+                        const maxConnectDist = entwineDegree * 25;
+                        if (dist < maxConnectDist) {
+                            const entwineWeight = (node.degree * other.degree) / 10;
+                            ctx.beginPath();
+                            ctx.moveTo(node.x, node.y);
+                            ctx.lineTo(other.x, other.y);
+                            ctx.strokeStyle = `rgba(168, 85, 247, ${1 - dist / maxConnectDist})`;
+                            ctx.lineWidth = Math.min(entwineWeight, 3.5);
+                            ctx.stroke();
+
+                            // Draw harmonic resonance square nodes at midpoint
+                            if (dist < maxConnectDist * 0.4) {
+                                ctx.fillStyle = '#ffb703';
+                                ctx.fillRect((node.x + other.x) / 2 - 2, (node.y + other.y) / 2 - 2, 4, 4);
+                            }
+                        }
+                    }
+
+                    // Render Node as Miniature 4-Pointed kMotif Glyph
+                    ctx.save();
+                    ctx.translate(node.x, node.y);
+                    ctx.rotate(node.rotation);
+
+                    const kSize = node.radius + (node.degree * 0.8);
+                    
+                    // Outer kMotif diamond bounding frame
+                    ctx.beginPath();
+                    ctx.moveTo(0, -kSize);
+                    ctx.lineTo(kSize, 0);
+                    ctx.lineTo(0, kSize);
+                    ctx.lineTo(-kSize, 0);
+                    ctx.closePath();
+                    ctx.strokeStyle = '#a855f7';
+                    ctx.lineWidth = 1.2;
+                    ctx.stroke();
+
+                    // Inner orthogonal crosshair segments
+                    ctx.beginPath();
+                    ctx.moveTo(-kSize * 1.3, 0); ctx.lineTo(kSize * 1.3, 0);
+                    ctx.moveTo(0, -kSize * 1.3); ctx.lineTo(0, kSize * 1.3);
+                    ctx.strokeStyle = 'rgba(0, 255, 135, 0.8)';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+
+                    // Center square motif nucleus
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(-2, -2, 4, 4);
+
+                    ctx.restore();
+                }
+
+                // Square Shockwave pulse if triggered
+                if (node.isPulse) {
+                    const pSize = node.pulseAge * 60;
+                    ctx.save();
+                    ctx.translate(node.x, node.y);
+                    ctx.rotate(node.isPulse ? node.pulseAge * Math.PI : 0);
+                    ctx.strokeStyle = `rgba(255, 183, 3, ${1 - node.pulseAge})`;
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(-pSize / 2, -pSize / 2, pSize, pSize);
+                    ctx.restore();
+                }
+            });
+
+            // Update metrics continuously with slight dynamic noise
+            document.getElementById('divMetric').innerText = (0.0020 + Math.random() * 0.0015).toFixed(4);
+            document.getElementById('epsilonMetric').innerText = '±' + (epsilonDrift * 0.12 + Math.random() * 0.005).toFixed(4);
+            document.getElementById('redoutMetric').innerText = (97.5 + Math.random() * 1.5).toFixed(1) + '%';
+            document.getElementById('specMetric').innerText = (1.10 + Math.random() * 0.3).toFixed(2) + ' Hz';
+
+            requestAnimationFrame(animate);
+        }
+
+        // Initialize Canvas on Load
+        window.onload = function() {
+            initNodes();
+            animate();
+        };
+
+        // --- Voting Poll System ---
+        let votes = { sdph: 622, epdt: 563, hybrid: 297 };
+        let hasVoted = false;
+
+        function castVote(type) {
+            if (hasVoted) return;
+            votes[type]++;
+            hasVoted = true;
+
+            const total = votes.sdph + votes.epdt + votes.hybrid;
+            
+            const sdphPct = Math.round((votes.sdph / total) * 100);
+            const epdtPct = Math.round((votes.epdt / total) * 100);
+            const hybridPct = 100 - sdphPct - epdtPct;
+
+            document.getElementById('sdphPercent').innerText = sdphPct + '%';
+            document.getElementById('epdtPercent').innerText = epdtPct + '%';
+            document.getElementById('hybridPercent').innerText = hybridPct + '%';
+
+            document.getElementById('sdphBar').style.width = sdphPct + '%';
+            document.getElementById('epdtBar').style.width = epdtPct + '%';
+            document.getElementById('hybridBar').style.width = hybridPct + '%';
+
+            document.getElementById('totalVotes').innerText = total.toLocaleString();
+            document.getElementById('votedBadge').classList.remove('hidden');
+        }
+
+        // Copy Citation Action
+        function copyCitation() {
+            const citationText = `@article{sdph_epdt_2026,\n  title={SdPH:EpDT -- State-dependent Path History vs Entwined-path Degree Theoretics},\n  author={Goose & Paradigm Research Group},\n  journal={Journal of High-Dimensional Interpolation Fields},\n  volume={42},\n  pages={108--129},\n  year={2026}\n}`;
+            
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = citationText;
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempTextArea);
+
+            const btn = document.getElementById('citeBtn');
+            btn.innerHTML = `<i class="fa-solid fa-check text-emerald-400"></i> Copied to Clipboard!`;
+            setTimeout(() => {
+                btn.innerHTML = `<i class="fa-solid fa-copy"></i> Copy Citation`;
+            }, 2500);
+        }
+
+        // Download Action Simulation
+        function triggerDownload(filename) {
+            const element = document.createElement('a');
+            element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent('// Specification file stub for ' + filename));
+            element.setAttribute('download', filename);
+            element.style.display = 'none';
+            document.body.appendChild(element);
+            element.click();
+            document.body.removeChild(element);
+        }
+    </script>
+</body>
+</html>
