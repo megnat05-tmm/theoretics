@@ -437,10 +437,10 @@
 
             const mode = document.getElementById('mode-select').value;
             const eps = parseFloat(document.getElementById('epsilon-slider').value);
-            const cx = (canvas.width / 2) - 35;
+            const cx = (canvas.width / 2) - 40;
             const cy = canvas.height / 2;
 
-            angle += 0.02;
+            angle += 0.015;
 
             // Background Grid Lines
             ctx.strokeStyle = '#1e0c38';
@@ -453,140 +453,146 @@
             }
 
             if (mode === 'epdt') {
-                // 1. MAIN INTEGRATED TAIL WITH CONTINUOUS HARMONIC 1:4:7 DECOMPOSITION SWIRLS
-                const tailSteps = 120;
-                const pathPoints = [];
+                // 1. SPIROID INNER VECTOR-FIELD GENERATION
+                // Dynamic logarithmic spiral field integration: r = a * e^(b * theta)
+                const fieldPoints = [];
+                const spiralTurns = 3.5 * Math.PI;
+                const steps = 180;
+                const a = 12;
+                const b = 0.12;
 
-                // Base backbone vector path
-                for (let i = 0; i < tailSteps; i++) {
-                    const t = i / tailSteps;
-                    const r = 25 + t * (110 + eps * 6);
-                    const theta = angle + t * Math.PI * 2.2;
-                    const px = cx + Math.cos(theta) * r;
-                    const py = cy + Math.sin(theta) * (r * 0.7);
-                    pathPoints.push({ x: px, y: py, t: t, theta: theta });
+                for (let i = 0; i < steps; i++) {
+                    const theta = (i / steps) * spiralTurns + angle;
+                    const r = a * Math.exp(b * (theta - angle)) + (eps * 3);
+                    
+                    // Direct phase-space orientation matching LDRDLDRU turn basis
+                    const spiroidX = cx + r * Math.cos(theta);
+                    const spiroidY = cy + r * Math.sin(theta);
+
+                    // Inner field vector forces: dx/dt and dy/dt
+                    const vx = -r * Math.sin(theta) + b * r * Math.cos(theta);
+                    const vy =  r * Math.cos(theta) + b * r * Math.sin(theta);
+
+                    fieldPoints.push({ x: spiroidX, y: spiroidY, vx, vy, theta, r });
                 }
 
-                // Render Base Vector Path (Neon Green Backbone)
-                ctx.strokeStyle = '#00ff66';
-                ctx.lineWidth = 2.5;
-                ctx.shadowColor = '#00ff66';
-                ctx.shadowBlur = 8;
+                // Render Spiroid Vector-Field Lines (Neon Purple / Cyan Entwinement)
+                ctx.strokeStyle = 'rgba(176, 38, 255, 0.4)';
+                ctx.lineWidth = 1.2;
                 ctx.beginPath();
-                pathPoints.forEach((pt, idx) => {
-                    if (idx === 0) ctx.moveTo(pt.x, pt.y);
-                    else ctx.lineTo(pt.x, pt.y);
+                fieldPoints.forEach((pt, idx) => {
+                    if (idx % 4 === 0) {
+                        ctx.moveTo(pt.x, pt.y);
+                        ctx.lineTo(pt.x + pt.vx * 0.15, pt.y + pt.vy * 0.15);
+                    }
                 });
                 ctx.stroke();
-                ctx.shadowBlur = 0;
 
-                // 1:4:7 Entwined Decomp Harmonic Swirl Overlay
+                // 2. CONTINUOUS 1:4:7 HARMONIC TAILS DECOMPOSED ALONG SPIROID FIELD
                 const harmonics = [
-                    { freq: 1, color: '#00ff66', amp: 10 + eps * 1.2 },
-                    { freq: 4, color: '#b026ff', amp: 16 + eps * 1.8 },
-                    { freq: 7, color: '#00e5ff', amp: 22 + eps * 2.4 }
+                    { freq: 1, color: '#00ff66', width: 2.5, glow: 8 },
+                    { freq: 4, color: '#b026ff', width: 1.8, glow: 4 },
+                    { freq: 7, color: '#00e5ff', width: 1.2, glow: 2 }
                 ];
 
                 harmonics.forEach(h => {
                     ctx.strokeStyle = h.color;
-                    ctx.lineWidth = 1.5;
+                    ctx.lineWidth = h.width;
+                    ctx.shadowColor = h.color;
+                    ctx.shadowBlur = h.glow;
                     ctx.beginPath();
-                    pathPoints.forEach((pt, idx) => {
-                        const phase = angle * 2 + pt.t * Math.PI * 2 * h.freq;
-                        const offX = Math.cos(phase) * h.amp * pt.t;
-                        const offY = Math.sin(phase) * h.amp * pt.t;
-                        const sx = pt.x + offX;
-                        const sy = pt.y + offY;
 
-                        if (idx === 0) ctx.moveTo(sx, sy);
-                        else ctx.lineTo(sx, sy);
+                    fieldPoints.forEach((pt, idx) => {
+                        const phase = (idx / steps) * Math.PI * 2 * h.freq;
+                        const offX = Math.cos(phase + angle * 2) * (h.freq * 2.5 + eps * 1.2);
+                        const offY = Math.sin(phase + angle * 2) * (h.freq * 2.5 + eps * 1.2);
+
+                        if (idx === 0) ctx.moveTo(pt.x + offX, pt.y + offY);
+                        else ctx.lineTo(pt.x + offX, pt.y + offY);
                     });
+                    ctx.stroke();
+                    ctx.shadowBlur = 0;
+                });
+
+                // 3. FLOATING MOSHIDORI BOX SPRITES ANCHORED TO SPIROID NODES
+                // Square kMotifs floating across active vector gradient points
+                const anchorIndices = [30, 75, 120, 165];
+                anchorIndices.forEach((idx, nIdx) => {
+                    const pt = fieldPoints[idx];
+                    const boxSize = 22 + (nIdx % 2) * 6;
+
+                    // Moshidori Box Bounding Frame
+                    ctx.fillStyle = '#130a24';
+                    ctx.strokeStyle = (nIdx % 2 === 0) ? '#00ff66' : '#b026ff';
+                    ctx.lineWidth = 1.8;
+                    ctx.shadowColor = ctx.strokeStyle;
+                    ctx.shadowBlur = 8;
+                    ctx.fillRect(pt.x - boxSize / 2, pt.y - boxSize / 2, boxSize, boxSize);
+                    ctx.strokeRect(pt.x - boxSize / 2, pt.y - boxSize / 2, boxSize, boxSize);
+                    ctx.shadowBlur = 0;
+
+                    // Spiroid Inner Vector Crosshair within Box
+                    ctx.strokeStyle = 'rgba(226, 217, 243, 0.6)';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(pt.x - 4, pt.y); ctx.lineTo(pt.x + 4, pt.y);
+                    ctx.moveTo(pt.x, pt.y - 4); ctx.lineTo(pt.x, pt.y + 4);
+                    ctx.stroke();
+
+                    // Epsilon Sprouting Tendril from Box Corner
+                    ctx.strokeStyle = (nIdx % 2 === 0) ? '#b026ff' : '#00ff66';
+                    ctx.beginPath();
+                    ctx.moveTo(pt.x + boxSize / 2, pt.y - boxSize / 2);
+                    ctx.quadraticCurveTo(
+                        pt.x + boxSize + 15, pt.y - boxSize - 5,
+                        pt.x + boxSize + (eps * 3), pt.y - boxSize + (eps * 2)
+                    );
                     ctx.stroke();
                 });
 
-                // 2. FLOATING MOSHIDORI SPREAD (Organic Node Cloud along the Tail trajectory)
-                const moshidoriNodes = 14;
-                for (let i = 0; i < moshidoriNodes; i++) {
-                    const u = (i + 1) / (moshidoriNodes + 1);
-                    const pathIdx = Math.floor(u * (pathPoints.length - 1));
-                    const basePt = pathPoints[pathIdx];
+                // 4. OFF-PANE GLOBULAR REGION OBSERVERS (Right Side Pane)
+                const rightPaneX = canvas.width - 50;
+                const obs = [
+                    { label: 'Ω₄₀', y: cy - 70, color: '#00ff66' },
+                    { label: 'Ω₇₀', y: cy + 70, color: '#b026ff' }
+                ];
 
-                    // Floating orbital offset around path points
-                    const orbAngle = angle * (1.5 + (i % 3) * 0.5) + i * 1.2;
-                    const orbDist = 18 + Math.sin(angle * 2 + i) * 12 + (eps * 2);
-                    const nx = basePt.x + Math.cos(orbAngle) * orbDist;
-                    const ny = basePt.y + Math.sin(orbAngle) * orbDist;
-
-                    // Tendril tie-back to the main tail
-                    ctx.strokeStyle = 'rgba(176, 38, 255, 0.45)';
-                    ctx.lineWidth = 1;
-                    ctx.beginPath();
-                    ctx.moveTo(basePt.x, basePt.y);
-                    ctx.lineTo(nx, ny);
-                    ctx.stroke();
-
-                    // Moshidori Core Square Node
-                    ctx.fillStyle = (i % 2 === 0) ? '#00ff66' : '#b026ff';
-                    ctx.shadowColor = ctx.fillStyle;
-                    ctx.shadowBlur = 8;
-                    const sz = 10 + (i % 4) * 2;
-                    ctx.fillRect(nx - sz / 2, ny - sz / 2, sz, sz);
+                obs.forEach(o => {
+                    ctx.fillStyle = '#130a24';
+                    ctx.strokeStyle = o.color;
+                    ctx.lineWidth = 1.5;
+                    ctx.shadowColor = o.color;
+                    ctx.shadowBlur = 6;
+                    ctx.fillRect(rightPaneX - 16, o.y - 16, 32, 32);
+                    ctx.strokeRect(rightPaneX - 16, o.y - 16, 32, 32);
                     ctx.shadowBlur = 0;
-                }
 
-                // --- Off-Pane Globular Region Observers (Right Side Pane) ---
-                const rightPaneX = canvas.width - 55;
-                const spr1Y = cy - 65 + Math.sin(angle * 1.5) * 8;
-                ctx.fillStyle = '#130a24';
-                ctx.strokeStyle = '#00ff66';
-                ctx.lineWidth = 1.5;
-                ctx.shadowColor = '#00ff66';
-                ctx.shadowBlur = 6;
-                ctx.fillRect(rightPaneX - 16, spr1Y - 16, 32, 32);
-                ctx.strokeRect(rightPaneX - 16, spr1Y - 16, 32, 32);
-                ctx.shadowBlur = 0;
+                    ctx.fillStyle = o.color;
+                    ctx.font = '10px monospace';
+                    ctx.fillText(o.label, rightPaneX - 10, o.y + 3);
 
-                ctx.fillStyle = '#00ff66';
-                ctx.font = '10px monospace';
-                ctx.fillText('Ω₄₀', rightPaneX - 10, spr1Y + 3);
-
-                const spr2Y = cy + 65 - Math.sin(angle * 1.5) * 8;
-                ctx.fillStyle = '#130a24';
-                ctx.strokeStyle = '#b026ff';
-                ctx.lineWidth = 1.5;
-                ctx.shadowColor = '#b026ff';
-                ctx.shadowBlur = 6;
-                ctx.fillRect(rightPaneX - 16, spr2Y - 16, 32, 32);
-                ctx.strokeRect(rightPaneX - 16, spr2Y - 16, 32, 32);
-                ctx.shadowBlur = 0;
-
-                ctx.fillStyle = '#b026ff';
-                ctx.font = '10px monospace';
-                ctx.fillText('Ω₇₀', rightPaneX - 10, spr2Y + 3);
-
-                // Dotted linkage from moshidori spread to off-pane observers
-                const lastPt = pathPoints[pathPoints.length - 1];
-                ctx.strokeStyle = 'rgba(176, 38, 255, 0.3)';
-                ctx.setLineDash([3, 3]);
-                ctx.beginPath();
-                ctx.moveTo(lastPt.x, lastPt.y);
-                ctx.lineTo(rightPaneX, spr1Y);
-                ctx.moveTo(lastPt.x, lastPt.y);
-                ctx.lineTo(rightPaneX, spr2Y);
-                ctx.stroke();
-                ctx.setLineDash([]);
+                    // Entwined vector lines linking spiroid head to off-pane observers
+                    const headPt = fieldPoints[fieldPoints.length - 1];
+                    ctx.strokeStyle = 'rgba(176, 38, 255, 0.35)';
+                    ctx.setLineDash([3, 3]);
+                    ctx.beginPath();
+                    ctx.moveTo(headPt.x, headPt.y);
+                    ctx.lineTo(rightPaneX - 16, o.y);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                });
 
             } else {
-                // SdPH Standard State Path Trace
+                // SdPH Mode: Direct Integrated Turnbasis Trajectory
                 ctx.strokeStyle = '#00ff66';
                 ctx.lineWidth = 3;
                 ctx.shadowColor = '#00ff66';
                 ctx.shadowBlur = 8;
                 ctx.beginPath();
                 for (let t = 0; t < 100; t++) {
-                    const rad = (t * 0.1) + angle;
-                    const x = cx + Math.cos(rad) * (t * 2);
-                    const y = cy + Math.sin(rad * 1.5) * (t * 1.5);
+                    const rad = (t * 0.08) + angle;
+                    const x = cx + Math.cos(rad) * (t * 2.2);
+                    const y = cy + Math.sin(rad * 1.3) * (t * 1.8);
                     if (t === 0) ctx.moveTo(x, y);
                     else ctx.lineTo(x, y);
                 }
