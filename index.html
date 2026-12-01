@@ -257,6 +257,17 @@
             cursor: pointer;
         }
 
+        .canvas-status {
+            margin-top: 0.65rem;
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .canvas-status strong {
+            color: #6d8cff;
+        }
+
         .canvas-hint {
             position: absolute;
             bottom: 10px;
@@ -390,6 +401,7 @@
                 <select id="mode-select" onchange="updateSim()">
                     <option value="epdt">EpDT: Spiroid Presheaf & Moshidori Gatefigures</option>
                     <option value="sdph">SdPH: State-Dependent Path History Trajectory</option>
+                    <option value="3d">3D: Orbiting Pathfield</option>
                 </select>
             </div>
 
@@ -401,6 +413,9 @@
             <div class="canvas-wrapper">
                 <canvas id="sim-canvas"></canvas>
                 <div class="canvas-hint" id="canvas-hint">Click canvas to seed custom moshidori gatefigure box</div>
+            </div>
+            <div class="canvas-status" id="sim-status" role="status" aria-live="polite">
+                EpDT: spiroid presheaf and moshidori gatefigures
             </div>
 
             <div class="operator-strip">
@@ -523,8 +538,47 @@
     let angle = 0;
     let epdtUserNodes = [];
     let sdphUserNodes = [];
+    let pathfieldUserNodes = [];
+    let pathfieldAssetPoints = [];
+    let pathfieldAssetNodeCount = 0;
+    let pathfieldAssetError = null;
+    let pathfieldYaw = 0.65;
+    let pathfieldPitch = -0.3;
+    let pathfieldZoom = 1;
+    let pathfieldDrag = null;
+    let suppressNextCanvasClick = false;
 
-    const MOTIF_TUPLE = [8, 5, 2, 1, 4, 7, 10, 13];
+    const MOTIF_DOMAIN = [-2, -1, 0, 1, 2, 3, 4, 5];
+    const MOTIF_TUPLE = MOTIF_DOMAIN.map(n => Math.abs(3 * n - 2));
+    const DVI_DIRECTIONS = [];
+    for (let x = -1; x <= 1; x++) {
+        for (let y = -1; y <= 1; y++) {
+            for (let z = -1; z <= 1; z++) {
+                if (x !== 0 || y !== 0 || z !== 0) DVI_DIRECTIONS.push({ x, y, z });
+            }
+        }
+    }
+
+    const DVI_LATTICE_EDGES = [];
+    for (let x = -3; x <= 3; x++) {
+        for (let y = -3; y <= 3; y++) {
+            for (let z = -3; z <= 3; z++) {
+                DVI_DIRECTIONS.forEach(direction => {
+                    const firstNonzero = direction.x || direction.y || direction.z;
+                    if (firstNonzero < 0) return;
+                    const next = { x: x + direction.x, y: y + direction.y, z: z + direction.z };
+                    if (next.x >= -3 && next.x <= 3 && next.y >= -3 && next.y <= 3 && next.z >= -3 && next.z <= 3) {
+                        DVI_LATTICE_EDGES.push([
+                            { x: x * 1.3, y: y * 1.3, z: z * 1.3 },
+                            { x: next.x * 1.3, y: next.y * 1.3, z: next.z * 1.3 }
+                        ]);
+                    }
+                });
+            }
+        }
+    }
+
+    const PARTICLE_COLORS = ['#6d8cff', '#00e5ff', '#00ff66', '#b026ff', '#ffbf40', '#59d8ff', '#ff6bce', '#a8ff60'];
 
     function initCanvas() {
         canvas = document.getElementById('sim-canvas');
@@ -532,8 +586,54 @@
         ctx = canvas.getContext('2d');
         canvas.width = canvas.offsetWidth;
         canvas.height = canvas.offsetHeight;
+        loadPathfieldAsset();
+
+        canvas.addEventListener('pointerdown', function(e) {
+            if (document.getElementById('mode-select').value !== '3d') return;
+            pathfieldDrag = { x: e.clientX, y: e.clientY, lastX: e.clientX, lastY: e.clientY, moved: false };
+            canvas.setPointerCapture(e.pointerId);
+            canvas.style.cursor = 'grabbing';
+        });
+
+        canvas.addEventListener('pointermove', function(e) {
+            if (!pathfieldDrag || document.getElementById('mode-select').value !== '3d') return;
+            const dx = e.clientX - pathfieldDrag.lastX;
+            const dy = e.clientY - pathfieldDrag.lastY;
+            pathfieldDrag.lastX = e.clientX;
+            pathfieldDrag.lastY = e.clientY;
+            if (Math.abs(e.clientX - pathfieldDrag.x) + Math.abs(e.clientY - pathfieldDrag.y) > 3) {
+                pathfieldDrag.moved = true;
+            }
+            pathfieldYaw += dx * 0.008;
+            pathfieldPitch = Math.max(-1.25, Math.min(1.25, pathfieldPitch + dy * 0.008));
+            draw();
+        });
+
+        function endPathfieldDrag() {
+            if (!pathfieldDrag) return;
+            const moved = pathfieldDrag.moved;
+            pathfieldDrag = null;
+            canvas.style.cursor = document.getElementById('mode-select').value === '3d' ? 'grab' : 'pointer';
+            if (moved) {
+                suppressNextCanvasClick = true;
+                window.setTimeout(function() { suppressNextCanvasClick = false; }, 0);
+            }
+        }
+
+        canvas.addEventListener('pointerup', endPathfieldDrag);
+        canvas.addEventListener('pointercancel', endPathfieldDrag);
+        canvas.addEventListener('wheel', function(e) {
+            if (document.getElementById('mode-select').value !== '3d') return;
+            e.preventDefault();
+            pathfieldZoom = Math.max(0.55, Math.min(2.4, pathfieldZoom * Math.exp(-e.deltaY * 0.001)));
+            draw();
+        }, { passive: false });
 
         canvas.addEventListener('click', function(e) {
+            if (suppressNextCanvasClick) {
+                suppressNextCanvasClick = false;
+                return;
+            }
             const rect = canvas.getBoundingClientRect();
             const x = e.clientX - rect.left;
             const y = e.clientY - rect.top;
@@ -541,8 +641,22 @@
 
             if (mode === 'epdt') {
                 epdtUserNodes.push({ x, y, id: Date.now() });
-            } else {
+            } else if (mode === 'sdph') {
                 sdphUserNodes.push({ x, y, id: Date.now() });
+            } else {
+                const scale = Math.min(canvas.width, canvas.height) / 7.2 * pathfieldZoom;
+                const viewX = (x - canvas.width / 2) / scale;
+                const viewY = -(y - canvas.height / 2) / scale;
+                const cosYaw = Math.cos(pathfieldYaw);
+                const sinYaw = Math.sin(pathfieldYaw);
+                const cosPitch = Math.cos(pathfieldPitch);
+                const sinPitch = Math.sin(pathfieldPitch);
+                pathfieldUserNodes.push({
+                    x: viewX * cosYaw - viewY * sinYaw * sinPitch,
+                    y: viewY * cosPitch,
+                    z: -viewX * sinYaw - viewY * cosYaw * sinPitch,
+                    id: Date.now()
+                });
             }
             updateSim();
         });
@@ -553,20 +667,281 @@
     function resetCanvasState() {
         epdtUserNodes = [];
         sdphUserNodes = [];
+        pathfieldUserNodes = [];
         updateSim();
     }
 
     function updateSim() {
         const modeSelect = document.getElementById('mode-select');
         const hint = document.getElementById('canvas-hint');
+        const status = document.getElementById('sim-status');
+        const mode = modeSelect ? modeSelect.value : 'epdt';
         if (modeSelect && hint) {
-            if (modeSelect.value === 'epdt') {
+            if (mode === 'epdt') {
                 hint.innerText = "Click canvas to seed custom moshidori gatefigure box";
-            } else {
+            } else if (mode === 'sdph') {
                 hint.innerText = "Click canvas to append state-dependent history trail nodes";
+            } else {
+                hint.innerText = "Drag to orbit · scroll to zoom · click to seed a 26 DVI trajectory";
             }
         }
+        if (status) {
+            if (mode === 'epdt') {
+                status.innerText = "EpDT: spiroid presheaf and moshidori gatefigures";
+            } else if (mode === 'sdph') {
+                status.innerText = "SdPH: state-dependent path history";
+            } else {
+                status.innerHTML = '<strong>#0005ac</strong> pathfield · ' +
+                    (pathfieldAssetError ? 'asset data unavailable' :
+                        pathfieldAssetPoints.length ?
+                            pathfieldAssetPoints.length + ' sampled nodes / ' + pathfieldAssetNodeCount +
+                            ' asset transforms · 8 |3n-2| classes · 26 DVI neighbors' :
+                            'loading asset nodes') +
+                    ' · Drag to orbit · Scroll to zoom';
+            }
+        }
+        if (canvas) {
+            canvas.style.cursor = mode === '3d' ? 'grab' : 'pointer';
+            canvas.style.touchAction = mode === '3d' ? 'none' : 'auto';
+        }
         if (ctx) draw();
+    }
+
+    function loadPathfieldAsset() {
+        if (typeof fetch !== 'function') {
+            pathfieldAssetError = 'Fetch is unavailable in this browser context';
+            console.error('Unable to load the 3D pathfield asset node cloud:', pathfieldAssetError);
+            updateSim();
+            return;
+        }
+        fetch('./pathfield_asset_nodes.json')
+            .then(function(response) {
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                return response.json();
+            })
+            .then(function(asset) {
+                if (!asset || !Array.isArray(asset.points)) throw new Error('Invalid asset point data');
+                const points = asset.points.filter(function(point) {
+                    return Array.isArray(point) && point.length === 3 && point.every(Number.isFinite);
+                }).map(function(point) {
+                    return { x: point[0], y: point[1], z: point[2] };
+                });
+                if (!points.length) throw new Error('Asset contains no usable node points');
+                pathfieldAssetPoints = points;
+                pathfieldAssetNodeCount = asset.sourceNodeCount || points.length;
+                pathfieldAssetError = null;
+                updateSim();
+            })
+            .catch(function(error) {
+                pathfieldAssetError = error.message;
+                console.error('Unable to load the 3D pathfield asset node cloud:', error);
+                updateSim();
+            });
+    }
+
+    function pathfieldVector(point, phase) {
+        return {
+            x: -0.52 * point.y + 0.12 * Math.sin(point.z * 1.1 + phase),
+            y: 0.52 * point.x + 0.1 * Math.sin(point.x - phase),
+            z: 0.22 * Math.sin(point.x * 0.75) - 0.12 * Math.cos(point.y * 0.65 + phase)
+        };
+    }
+
+    function nearestDviDirection(vector, preferred) {
+        let bestDirection = preferred;
+        let bestScore = -Infinity;
+        const magnitude = Math.sqrt(vector.x * vector.x + vector.y * vector.y + vector.z * vector.z) || 1;
+        DVI_DIRECTIONS.forEach(function(direction) {
+            const directionMagnitude = Math.sqrt(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+            const alignment = (vector.x * direction.x + vector.y * direction.y + vector.z * direction.z) /
+                (magnitude * directionMagnitude);
+            const preference = (direction.x * preferred.x + direction.y * preferred.y + direction.z * preferred.z) /
+                directionMagnitude;
+            const score = alignment + preference * 0.35;
+            if (score > bestScore) {
+                bestScore = score;
+                bestDirection = direction;
+            }
+        });
+        return bestDirection;
+    }
+
+    function tracePathfield(seed, phase, motifValue) {
+        const points = [];
+        let point = { x: seed.x, y: seed.y, z: seed.z };
+        const preferred = DVI_DIRECTIONS[motifValue % DVI_DIRECTIONS.length];
+        const step = 0.065;
+        for (let i = 0; i < 220; i++) {
+            points.push(point);
+            const velocity = pathfieldVector(point, phase);
+            const direction = nearestDviDirection({
+                x: velocity.x + preferred.x * 0.28 + point.x * 0.08,
+                y: velocity.y + preferred.y * 0.28 + point.y * 0.08,
+                z: velocity.z + preferred.z * 0.28 + point.z * 0.08
+            }, preferred);
+            const directionLength = Math.sqrt(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+            point = {
+                x: point.x + direction.x / directionLength * step,
+                y: point.y + direction.y / directionLength * step,
+                z: point.z + direction.z / directionLength * step
+            };
+        }
+        return points;
+    }
+
+    function drawPathfield(cx, cy) {
+        const scale = Math.min(canvas.width, canvas.height) / 7.2 * pathfieldZoom;
+        const cosYaw = Math.cos(pathfieldYaw);
+        const sinYaw = Math.sin(pathfieldYaw);
+        const cosPitch = Math.cos(pathfieldPitch);
+        const sinPitch = Math.sin(pathfieldPitch);
+        const project = function(point) {
+            const xYaw = point.x * cosYaw - point.z * sinYaw;
+            const zYaw = point.x * sinYaw + point.z * cosYaw;
+            const yPitch = point.y * cosPitch - zYaw * sinPitch;
+            const depth = point.y * sinPitch + zYaw * cosPitch;
+            const perspective = 4.5 / (4.5 + depth * 0.35);
+            return {
+                x: cx + xYaw * scale * perspective,
+                y: cy - yPitch * scale * perspective,
+                depth: depth
+            };
+        };
+
+        const projectLine = function(a, b, color, width, alpha) {
+            const start = project(a);
+            const end = project(b);
+            ctx.strokeStyle = color.replace('ALPHA', alpha);
+            ctx.lineWidth = width;
+            ctx.beginPath();
+            ctx.moveTo(start.x, start.y);
+            ctx.lineTo(end.x, end.y);
+            ctx.stroke();
+        };
+
+        // Each lattice vertex links to its 26 immediate face, edge, and corner neighbors.
+        ctx.strokeStyle = 'rgba(0, 5, 172, 0.2)';
+        ctx.lineWidth = 0.6;
+        DVI_LATTICE_EDGES.forEach(function(edge) {
+            const start = project(edge[0]);
+            const end = project(edge[1]);
+            ctx.beginPath();
+            ctx.moveTo(start.x, start.y);
+            ctx.lineTo(end.x, end.y);
+            ctx.stroke();
+        });
+
+        const latticeNodes = [];
+        for (let x = -3; x <= 3; x++) {
+            for (let y = -3; y <= 3; y++) {
+                for (let z = -3; z <= 3; z++) latticeNodes.push({ x: x * 1.3, y: y * 1.3, z: z * 1.3 });
+            }
+        }
+        ctx.fillStyle = 'rgba(109, 140, 255, 0.28)';
+        ctx.beginPath();
+        latticeNodes.forEach(function(point) {
+            const screen = project(point);
+            ctx.moveTo(screen.x + 1.2, screen.y);
+            ctx.arc(screen.x, screen.y, 1.2, 0, Math.PI * 2);
+        });
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(176, 38, 255, 0.7)';
+        ctx.beginPath();
+        pathfieldAssetPoints.forEach(function(point) {
+            const screen = project(point);
+            ctx.moveTo(screen.x + 1.35, screen.y);
+            ctx.arc(screen.x, screen.y, 1.35, 0, Math.PI * 2);
+        });
+        ctx.fill();
+
+        // Sampled vectors show the underlying 3D field at lattice locations.
+        ctx.lineWidth = 0.7;
+        for (let x = -2; x <= 2; x += 2) {
+            for (let y = -2; y <= 2; y += 2) {
+                for (let z = -2; z <= 2; z += 2) {
+                    const point = { x: x, y: y, z: z };
+                    const vector = pathfieldVector(point, angle);
+                    const magnitude = Math.sqrt(vector.x * vector.x + vector.y * vector.y + vector.z * vector.z) || 1;
+                    const end = {
+                        x: x + vector.x / magnitude * 0.32,
+                        y: y + vector.y / magnitude * 0.32,
+                        z: z + vector.z / magnitude * 0.32
+                    };
+                    projectLine(point, end, 'rgba(109, 140, 255, ALPHA)', 1, 0.72);
+                }
+            }
+        }
+
+        const entwinedVoxelParticles = MOTIF_TUPLE.map(function(motifValue, index) {
+            const direction = DVI_DIRECTIONS[motifValue % DVI_DIRECTIONS.length];
+            const seed = pathfieldAssetPoints.length ? pathfieldAssetPoints.reduce(function(best, point) {
+                const projection = point.x * direction.x + point.y * direction.y + point.z * direction.z;
+                return projection > best.projection ? { point: point, projection: projection } : best;
+            }, { point: { x: 0, y: 0, z: 0 }, projection: -Infinity }).point :
+                { x: Math.cos(index * Math.PI / 4), y: 0, z: Math.sin(index * Math.PI / 4) };
+            return { seed: seed, motif: motifValue, n: MOTIF_DOMAIN[index], index: index };
+        });
+        entwinedVoxelParticles.forEach(function(particle) {
+            const trail = tracePathfield(particle.seed, angle * 0.15 + particle.index * 0.35, particle.motif);
+            ctx.save();
+            ctx.beginPath();
+            trail.forEach(function(point, pointIndex) {
+                const screen = project(point);
+                if (pointIndex === 0) ctx.moveTo(screen.x, screen.y);
+                else ctx.lineTo(screen.x, screen.y);
+            });
+            const color = PARTICLE_COLORS[particle.index];
+            ctx.strokeStyle = color;
+            ctx.lineWidth = particle.index === 0 ? 2.6 : 1.5;
+            ctx.shadowColor = particle.index === 0 ? '#0005ac' : color;
+            ctx.shadowBlur = particle.index === 0 ? 12 : 5;
+            ctx.stroke();
+            ctx.restore();
+
+            const seedScreen = project(trail[0]);
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(seedScreen.x, seedScreen.y, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.font = '9px monospace';
+            ctx.fillText('n=' + particle.n + ' |3n-2|=' + particle.motif, seedScreen.x + 5, seedScreen.y - 5);
+        });
+
+        pathfieldUserNodes.forEach(function(point, index) {
+            const trail = tracePathfield(point, angle * 0.15 + index * 0.47, MOTIF_TUPLE[index % MOTIF_TUPLE.length]);
+            const color = PARTICLE_COLORS[index % PARTICLE_COLORS.length];
+            ctx.beginPath();
+            trail.forEach(function(trailPoint, pointIndex) {
+                const screenPoint = project(trailPoint);
+                if (pointIndex === 0) ctx.moveTo(screenPoint.x, screenPoint.y);
+                else ctx.lineTo(screenPoint.x, screenPoint.y);
+            });
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.4;
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 4;
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+
+            const screen = project(trail[0]);
+            ctx.beginPath();
+            ctx.arc(screen.x, screen.y, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#00e5ff';
+            ctx.shadowColor = '#00e5ff';
+            ctx.shadowBlur = 8;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#dce7ff';
+            ctx.font = '10px monospace';
+            ctx.fillText('seed ' + (index + 1), screen.x + 7, screen.y - 7);
+        });
+
+        const origin = project({ x: 0, y: 0, z: 0 });
+        ctx.fillStyle = '#6d8cff';
+        ctx.beginPath();
+        ctx.arc(origin.x, origin.y, 2.5, 0, Math.PI * 2);
+        ctx.fill();
     }
 
     function draw() {
@@ -583,7 +958,7 @@
         angle += 0.015;
 
         // Background Grid
-        ctx.strokeStyle = '#1e0c38';
+        ctx.strokeStyle = mode === '3d' ? 'rgba(0, 5, 172, 0.24)' : '#1e0c38';
         ctx.lineWidth = 1;
         for (let x = 0; x < canvas.width; x += 30) {
             ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
@@ -731,7 +1106,7 @@
                 ctx.setLineDash([]);
             });
 
-        } else {
+        } else if (mode === 'sdph') {
             let defaultPoints = [];
             for (let t = 0; t < 80; t++) {
                 const rad = (t * 0.08) + angle;
@@ -764,6 +1139,8 @@
                 ctx.fill();
                 ctx.shadowBlur = 0;
             });
+        } else {
+            drawPathfield(canvas.width / 2, canvas.height / 2);
         }
 
         animFrame = requestAnimationFrame(draw);
