@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SdPH : EpDT — Theoretical Framework & Interactive Cell Simulator</title>
+    <title>SdPH : EpDT — Theoretical Framework & Simulator</title>
 
     <!-- MathJax for LaTeX Rendering -->
     <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
@@ -35,7 +35,7 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             line-height: 1.6;
             padding: 2rem 1rem;
-            max-width: 1200px;
+            max-width: 1100px;
             margin: 0 auto;
         }
 
@@ -196,7 +196,7 @@
 
         @media (min-width: 850px) {
             .grid-2col {
-                grid-template-columns: 1.2fr 0.8fr;
+                grid-template-columns: 1fr 1fr;
             }
         }
 
@@ -215,21 +215,12 @@
             margin-bottom: 1rem;
             display: flex;
             align-items: center;
-            justify-content: space-between;
+            gap: 0.5rem;
         }
 
         /* Simulator Controls */
-        .control-row {
-            display: flex;
-            gap: 1rem;
-            margin-bottom: 1rem;
-            flex-wrap: wrap;
-        }
-
         .control-group {
-            flex: 1;
-            min-width: 160px;
-            margin-bottom: 0.5rem;
+            margin-bottom: 1.2rem;
         }
 
         label {
@@ -250,56 +241,13 @@
             font-family: var(--font-mono);
         }
 
-        .btn-group {
-            display: flex;
-            gap: 0.5rem;
-            margin-top: 0.5rem;
-        }
-
-        .btn-small {
-            background: rgba(176, 38, 255, 0.15);
-            border: 1px solid var(--neon-purple);
-            color: var(--text-main);
-            font-family: var(--font-mono);
-            font-size: 0.8rem;
-            padding: 0.4rem 0.8rem;
-            border-radius: 4px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-
-        .btn-small:hover {
-            background: var(--neon-purple);
-            color: #fff;
-        }
-
         /* Canvas Area */
-        .canvas-container {
-            position: relative;
-            width: 100%;
-        }
-
         #sim-canvas {
             width: 100%;
-            height: 420px;
+            height: 360px;
             background: #05020a;
             border: 1px solid var(--border-color);
             border-radius: 8px;
-            cursor: crosshair;
-        }
-
-        .canvas-hint {
-            position: absolute;
-            bottom: 10px;
-            left: 10px;
-            font-family: var(--font-mono);
-            font-size: 0.75rem;
-            color: var(--text-muted);
-            background: rgba(5, 2, 10, 0.8);
-            padding: 4px 8px;
-            border-radius: 4px;
-            pointer-events: none;
-            border: 1px solid var(--border-color);
         }
 
         /* LaTeX / Equations */
@@ -376,40 +324,22 @@
     <div class="grid grid-2col">
         <!-- Interactive Canvas & Controls -->
         <div class="card">
-            <h2>
-                <span>Multi-Cell Path Simulator</span>
-                <span id="active-cells-count" style="font-size: 0.8rem; color: var(--neon-purple);">Cells: 0</span>
-            </h2>
+            <h2>Interactive Path Simulator</h2>
 
-            <div class="control-row">
-                <div class="control-group">
-                    <label for="mode-select">Theoretical Paradigm</label>
-                    <select id="mode-select" onchange="updateSim()">
-                        <option value="epdt">EpDT: Entwined-Path Degree (kMotif Sprouting)</option>
-                        <option value="sdph">SdPH: State-Dependent Path History</option>
-                    </select>
-                </div>
-
-                <div class="control-group">
-                    <label for="grid-size-slider">Cell Resolution: <span id="grid-size-val">24px</span></label>
-                    <input type="range" id="grid-size-slider" min="16" max="40" step="4" value="24" oninput="changeGridSize(this.value)">
-                </div>
-
-                <div class="control-group">
-                    <label for="epsilon-slider">Epsilon (\(\epsilon\)-tail strength): <span id="eps-val">5</span></label>
-                    <input type="range" id="epsilon-slider" min="1" max="10" value="5" oninput="updateEpsVal(this.value)">
-                </div>
+            <div class="control-group">
+                <label for="mode-select">Theoretical Paradigm</label>
+                <select id="mode-select" onchange="updateSim()">
+                    <option value="epdt">EpDT: Entwined 1:4:7 Tail Decomp (Moshidori Spread)</option>
+                    <option value="sdph">SdPH: State-Dependent Path History</option>
+                </select>
             </div>
 
-            <div class="btn-group">
-                <button class="btn-small" onclick="seedDefaultPattern()">Seed Default kMotif Grid</button>
-                <button class="btn-small" onclick="clearGrid()">Clear All Cells</button>
+            <div class="control-group">
+                <label for="epsilon-slider">Epsilon Status (\(\epsilon\)-tail strength)</label>
+                <input type="range" id="epsilon-slider" min="1" max="10" value="5" oninput="updateSim()">
             </div>
 
-            <div class="canvas-container" style="margin-top: 1rem;">
-                <canvas id="sim-canvas"></canvas>
-                <div class="canvas-hint">Click or drag across grid cells to toggle kMotif state nodes</div>
-            </div>
+            <canvas id="sim-canvas"></canvas>
         </div>
 
         <!-- Formal Mathematical Framework -->
@@ -423,11 +353,11 @@
 
             <p><strong>EpDT (Entwined-Path Degree Tensor):</strong></p>
             <div class="math-block">
-                $$\mathbf{D}_{entwined} = \bigotimes_{i=1}^{M} \text{deg}(v_i) \cdot \left[ \mathbf{I} + \epsilon \cdot \nabla \Psi_{tail} \right]$$
+                $$\mathbf{D}_{entwined} = \bigotimes_{i=1}^{M} \text{deg}(v_i) \cdot \left[ \mathbf{I} + \epsilon \cdot \nabla \Psi_{1:4:7} \right]$$
             </div>
 
             <p style="font-size: 0.95rem; color: var(--text-muted);">
-                The multi-cell grid dynamically resolves state interpolation across localized spatial metrics, mapping topological turns onto discrete square $k\text{Motif}$ units.
+                The framework maps state trajectories across a floating moshidori spread, decomposing vector tails through harmonic $1:4:7$ frequency turn sequences under convex boundary constraints.
             </p>
         </div>
     </div>
@@ -447,17 +377,17 @@
                 <tr>
                     <td>Node Representation</td>
                     <td>Sequential Memory Trace</td>
-                    <td>Square kMotifs (\(\Omega_{40} \dots \Omega_{100}\))</td>
+                    <td>Floating Moshidori Spread (\(\Omega_{40} \cdot \Omega_{70}\))</td>
                 </tr>
                 <tr>
                     <td>Tail Topology</td>
-                    <td>Single History Trailing Vector</td>
-                    <td>Dual Sprouting Epsilon Tails (\(\epsilon_{1}, \epsilon_{2}\))</td>
+                    <td>Single Trailing History Line</td>
+                    <td>1:4:7 Harmonic Decomp Swirl Tail (\(\epsilon_{1}, \epsilon_{4}, \epsilon_{7}\))</td>
                 </tr>
                 <tr>
                     <td>Interpolation Field</td>
-                    <td>Continuous State History</td>
-                    <td>Entwined Tensor Degrees</td>
+                    <td>Continuous State Integrator</td>
+                    <td>Entwined Degree Multi-Tensor</td>
                 </tr>
             </tbody>
         </table>
@@ -485,130 +415,16 @@
             if (e.key === 'Enter') verifyGate();
         });
 
-        // Simulator State
         let canvas, ctx;
         let animFrame;
         let angle = 0;
-        let cellSize = 24;
-        let cols = 0, rows = 0;
-        let cellGrid = []; // 2D array of active cell state metrics
-        let isMouseDown = false;
-        let drawMode = true; // true = activate, false = deactivate
 
         function initCanvas() {
             canvas = document.getElementById('sim-canvas');
             ctx = canvas.getContext('2d');
-            
-            resizeCanvas();
-            window.addEventListener('resize', resizeCanvas);
-
-            // Mouse Interaction Listeners
-            canvas.addEventListener('mousedown', (e) => {
-                isMouseDown = true;
-                const pos = getGridPos(e);
-                if (pos) {
-                    drawMode = !cellGrid[pos.r][pos.c];
-                    toggleCell(pos.r, pos.c, drawMode);
-                }
-            });
-
-            canvas.addEventListener('mousemove', (e) => {
-                if (!isMouseDown) return;
-                const pos = getGridPos(e);
-                if (pos) {
-                    toggleCell(pos.r, pos.c, drawMode);
-                }
-            });
-
-            window.addEventListener('mouseup', () => { isMouseDown = false; });
-
-            seedDefaultPattern();
-            draw();
-        }
-
-        function resizeCanvas() {
             canvas.width = canvas.offsetWidth;
             canvas.height = canvas.offsetHeight;
-            cols = Math.floor((canvas.width - 70) / cellSize); // Leave space on right for Globular Region Observers
-            rows = Math.floor(canvas.height / cellSize);
-            
-            // Re-initialize grid size preserving previous data where possible
-            let newGrid = Array(rows).fill(0).map(() => Array(cols).fill(false));
-            if (cellGrid.length > 0) {
-                for (let r = 0; r < Math.min(rows, cellGrid.length); r++) {
-                    for (let c = 0; c < Math.min(cols, cellGrid[0].length); c++) {
-                        newGrid[r][c] = cellGrid[r][c];
-                    }
-                }
-            }
-            cellGrid = newGrid;
-            updateCellCountDisplay();
-        }
-
-        function getGridPos(e) {
-            const rect = canvas.getBoundingClientRect();
-            const x = e.clientX - rect.left;
-            const y = e.clientY - rect.top;
-            const c = Math.floor(x / cellSize);
-            const r = Math.floor(y / cellSize);
-            if (r >= 0 && r < rows && c >= 0 && c < cols) {
-                return { r, c };
-            }
-            return null;
-        }
-
-        function toggleCell(r, c, state) {
-            if (cellGrid[r] && cellGrid[r][c] !== undefined) {
-                cellGrid[r][c] = state;
-                updateCellCountDisplay();
-            }
-        }
-
-        function updateCellCountDisplay() {
-            let count = 0;
-            for (let r = 0; r < rows; r++) {
-                for (let c = 0; c < cols; c++) {
-                    if (cellGrid[r][c]) count++;
-                }
-            }
-            document.getElementById('active-cells-count').innerText = `Cells: ${count}`;
-        }
-
-        function changeGridSize(val) {
-            cellSize = parseInt(val);
-            document.getElementById('grid-size-val').innerText = `${cellSize}px`;
-            resizeCanvas();
-        }
-
-        function updateEpsVal(val) {
-            document.getElementById('eps-val').innerText = val;
-            updateSim();
-        }
-
-        function clearGrid() {
-            cellGrid = Array(rows).fill(0).map(() => Array(cols).fill(false));
-            updateCellCountDisplay();
-            updateSim();
-        }
-
-        function seedDefaultPattern() {
-            clearGrid();
-            const midR = Math.floor(rows / 2);
-            const midC = Math.floor(cols / 2);
-            
-            // Seed a symmetrical ring of kMotif cells
-            const points = [
-                [midR-2, midC-2], [midR-2, midC+2], [midR+2, midC-2], [midR+2, midC+2],
-                [midR-3, midC], [midR+3, midC], [midR, midC-3], [midR, midC+3],
-                [midR-1, midC-1], [midR+1, midC+1], [midR-1, midC+1], [midR+1, midC-1]
-            ];
-            
-            points.forEach(([r, c]) => {
-                if (r >= 0 && r < rows && c >= 0 && c < cols) {
-                    cellGrid[r][c] = true;
-                }
-            });
-            updateCellCountDisplay();
+            draw();
         }
 
         function updateSim() {
@@ -621,153 +437,161 @@
 
             const mode = document.getElementById('mode-select').value;
             const eps = parseFloat(document.getElementById('epsilon-slider').value);
+            const cx = (canvas.width / 2) - 35;
+            const cy = canvas.height / 2;
 
-            angle += 0.025;
+            angle += 0.02;
 
-            // Draw Fine Grid Overlay
-            ctx.strokeStyle = '#1a0b33';
+            // Background Grid Lines
+            ctx.strokeStyle = '#1e0c38';
             ctx.lineWidth = 1;
-            for (let c = 0; c <= cols; c++) {
-                ctx.beginPath();
-                ctx.moveTo(c * cellSize, 0);
-                ctx.lineTo(c * cellSize, rows * cellSize);
-                ctx.stroke();
+            for (let x = 0; x < canvas.width; x += 30) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
             }
-            for (let r = 0; r <= rows; r++) {
-                ctx.beginPath();
-                ctx.moveTo(0, r * cellSize);
-                ctx.lineTo(cols * cellSize, r * cellSize);
-                ctx.stroke();
-            }
-
-            // Collect active cell coordinates
-            let activeNodes = [];
-            for (let r = 0; r < rows; r++) {
-                for (let c = 0; c < cols; c++) {
-                    if (cellGrid[r][c]) {
-                        activeNodes.push({
-                            x: c * cellSize + cellSize / 2,
-                            y: r * cellSize + cellSize / 2,
-                            r, c
-                        });
-                    }
-                }
+            for (let y = 0; y < canvas.height; y += 30) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
             }
 
             if (mode === 'epdt') {
-                // Render EpDT Mode: Square kMotif Cells & Dual Sprouting Epsilon-Tails
-                activeNodes.forEach((node, idx) => {
-                    const a = angle + idx * 0.4;
-                    const nx = node.x;
-                    const ny = node.y;
+                // 1. MAIN INTEGRATED TAIL WITH CONTINUOUS HARMONIC 1:4:7 DECOMPOSITION SWIRLS
+                const tailSteps = 120;
+                const pathPoints = [];
 
-                    // Tail 1 (Purple Epsilon Tail)
-                    ctx.strokeStyle = '#b026ff';
-                    ctx.lineWidth = 1.5;
-                    ctx.beginPath();
-                    ctx.moveTo(nx, ny);
-                    ctx.quadraticCurveTo(
-                        nx + (15 + eps * 2) * Math.cos(a),
-                        ny + (15 + eps * 2) * Math.sin(a),
-                        nx + (25 + eps * 4) * Math.cos(a + 0.8),
-                        ny + (25 + eps * 4) * Math.sin(a + 0.8)
-                    );
-                    ctx.stroke();
+                // Base backbone vector path
+                for (let i = 0; i < tailSteps; i++) {
+                    const t = i / tailSteps;
+                    const r = 25 + t * (110 + eps * 6);
+                    const theta = angle + t * Math.PI * 2.2;
+                    const px = cx + Math.cos(theta) * r;
+                    const py = cy + Math.sin(theta) * (r * 0.7);
+                    pathPoints.push({ x: px, y: py, t: t, theta: theta });
+                }
 
-                    // Tail 2 (Neon Green Sprouting Tail)
-                    ctx.strokeStyle = '#00ff66';
-                    ctx.beginPath();
-                    ctx.moveTo(nx, ny);
-                    ctx.quadraticCurveTo(
-                        nx - (12 + eps * 2) * Math.sin(a),
-                        ny - (12 + eps * 2) * Math.cos(a),
-                        nx - (20 + eps * 3) * Math.sin(a + 0.5),
-                        ny - (20 + eps * 3) * Math.cos(a + 0.5)
-                    );
-                    ctx.stroke();
-
-                    // Active Cell Square Highlighting
-                    ctx.fillStyle = 'rgba(0, 255, 102, 0.08)';
-                    ctx.fillRect(node.c * cellSize, node.r * cellSize, cellSize, cellSize);
-
-                    // Core Square kMotif Node
-                    ctx.fillStyle = '#00ff66';
-                    ctx.shadowColor = '#00ff66';
-                    ctx.shadowBlur = 8;
-                    const sz = Math.max(6, cellSize * 0.45);
-                    ctx.fillRect(nx - sz / 2, ny - sz / 2, sz, sz);
-                    ctx.shadowBlur = 0;
+                // Render Base Vector Path (Neon Green Backbone)
+                ctx.strokeStyle = '#00ff66';
+                ctx.lineWidth = 2.5;
+                ctx.shadowColor = '#00ff66';
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                pathPoints.forEach((pt, idx) => {
+                    if (idx === 0) ctx.moveTo(pt.x, pt.y);
+                    else ctx.lineTo(pt.x, pt.y);
                 });
+                ctx.stroke();
+                ctx.shadowBlur = 0;
 
-                // Off-Pane kMotif Globular Region Observers (Right Side Pane)
-                const rightPaneX = canvas.width - 35;
-                const regions = [
-                    { label: 'Ω₄₀', yRatio: 0.2, color: '#00ff66' },
-                    { label: 'Ω₇₀', yRatio: 0.5, color: '#b026ff' },
-                    { label: 'Ω₁₀₀', yRatio: 0.8, color: '#00ff66' }
+                // 1:4:7 Entwined Decomp Harmonic Swirl Overlay
+                const harmonics = [
+                    { freq: 1, color: '#00ff66', amp: 10 + eps * 1.2 },
+                    { freq: 4, color: '#b026ff', amp: 16 + eps * 1.8 },
+                    { freq: 7, color: '#00e5ff', amp: 22 + eps * 2.4 }
                 ];
 
-                regions.forEach((reg, i) => {
-                    const sprY = canvas.height * reg.yRatio + Math.sin(angle * 1.5 + i) * 6;
-                    ctx.fillStyle = '#130a24';
-                    ctx.strokeStyle = reg.color;
+                harmonics.forEach(h => {
+                    ctx.strokeStyle = h.color;
                     ctx.lineWidth = 1.5;
-                    ctx.shadowColor = reg.color;
-                    ctx.shadowBlur = 6;
-                    ctx.fillRect(rightPaneX - 16, sprY - 16, 32, 32);
-                    ctx.strokeRect(rightPaneX - 16, sprY - 16, 32, 32);
-                    ctx.shadowBlur = 0;
-
-                    ctx.fillStyle = reg.color;
-                    ctx.font = '10px monospace';
-                    ctx.fillText(reg.label, rightPaneX - 12, sprY + 4);
-
-                    // Entwined connection lines from active grid center to observers
-                    if (activeNodes.length > 0) {
-                        const avgX = activeNodes.reduce((acc, n) => acc + n.x, 0) / activeNodes.length;
-                        const avgY = activeNodes.reduce((acc, n) => acc + n.y, 0) / activeNodes.length;
-
-                        ctx.strokeStyle = reg.color === '#00ff66' ? 'rgba(0, 255, 102, 0.2)' : 'rgba(176, 38, 255, 0.2)';
-                        ctx.setLineDash([3, 3]);
-                        ctx.beginPath();
-                        ctx.moveTo(avgX, avgY);
-                        ctx.lineTo(rightPaneX - 16, sprY);
-                        ctx.stroke();
-                        ctx.setLineDash([]);
-                    }
-                });
-
-            } else {
-                // SdPH Render Mode: Sequential Memory History Traversal
-                if (activeNodes.length > 0) {
-                    ctx.strokeStyle = '#00ff66';
-                    ctx.lineWidth = 2.5;
-                    ctx.shadowColor = '#00ff66';
-                    ctx.shadowBlur = 10;
                     ctx.beginPath();
+                    pathPoints.forEach((pt, idx) => {
+                        const phase = angle * 2 + pt.t * Math.PI * 2 * h.freq;
+                        const offX = Math.cos(phase) * h.amp * pt.t;
+                        const offY = Math.sin(phase) * h.amp * pt.t;
+                        const sx = pt.x + offX;
+                        const sy = pt.y + offY;
 
-                    activeNodes.forEach((node, i) => {
-                        const waveX = node.x + Math.sin(angle + i) * (eps * 1.5);
-                        const waveY = node.y + Math.cos(angle + i) * (eps * 1.5);
-
-                        // Highlight Cell Background
-                        ctx.fillStyle = 'rgba(176, 38, 255, 0.12)';
-                        ctx.fillRect(node.c * cellSize, node.r * cellSize, cellSize, cellSize);
-
-                        if (i === 0) ctx.moveTo(waveX, waveY);
-                        else ctx.lineTo(waveX, waveY);
+                        if (idx === 0) ctx.moveTo(sx, sy);
+                        else ctx.lineTo(sx, sy);
                     });
                     ctx.stroke();
-                    ctx.shadowBlur = 0;
+                });
 
-                    // Trace point markers
-                    activeNodes.forEach((node) => {
-                        ctx.fillStyle = '#b026ff';
-                        ctx.beginPath();
-                        ctx.arc(node.x, node.y, 3, 0, Math.PI * 2);
-                        ctx.fill();
-                    });
+                // 2. FLOATING MOSHIDORI SPREAD (Organic Node Cloud along the Tail trajectory)
+                const moshidoriNodes = 14;
+                for (let i = 0; i < moshidoriNodes; i++) {
+                    const u = (i + 1) / (moshidoriNodes + 1);
+                    const pathIdx = Math.floor(u * (pathPoints.length - 1));
+                    const basePt = pathPoints[pathIdx];
+
+                    // Floating orbital offset around path points
+                    const orbAngle = angle * (1.5 + (i % 3) * 0.5) + i * 1.2;
+                    const orbDist = 18 + Math.sin(angle * 2 + i) * 12 + (eps * 2);
+                    const nx = basePt.x + Math.cos(orbAngle) * orbDist;
+                    const ny = basePt.y + Math.sin(orbAngle) * orbDist;
+
+                    // Tendril tie-back to the main tail
+                    ctx.strokeStyle = 'rgba(176, 38, 255, 0.45)';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(basePt.x, basePt.y);
+                    ctx.lineTo(nx, ny);
+                    ctx.stroke();
+
+                    // Moshidori Core Square Node
+                    ctx.fillStyle = (i % 2 === 0) ? '#00ff66' : '#b026ff';
+                    ctx.shadowColor = ctx.fillStyle;
+                    ctx.shadowBlur = 8;
+                    const sz = 10 + (i % 4) * 2;
+                    ctx.fillRect(nx - sz / 2, ny - sz / 2, sz, sz);
+                    ctx.shadowBlur = 0;
                 }
+
+                // --- Off-Pane Globular Region Observers (Right Side Pane) ---
+                const rightPaneX = canvas.width - 55;
+                const spr1Y = cy - 65 + Math.sin(angle * 1.5) * 8;
+                ctx.fillStyle = '#130a24';
+                ctx.strokeStyle = '#00ff66';
+                ctx.lineWidth = 1.5;
+                ctx.shadowColor = '#00ff66';
+                ctx.shadowBlur = 6;
+                ctx.fillRect(rightPaneX - 16, spr1Y - 16, 32, 32);
+                ctx.strokeRect(rightPaneX - 16, spr1Y - 16, 32, 32);
+                ctx.shadowBlur = 0;
+
+                ctx.fillStyle = '#00ff66';
+                ctx.font = '10px monospace';
+                ctx.fillText('Ω₄₀', rightPaneX - 10, spr1Y + 3);
+
+                const spr2Y = cy + 65 - Math.sin(angle * 1.5) * 8;
+                ctx.fillStyle = '#130a24';
+                ctx.strokeStyle = '#b026ff';
+                ctx.lineWidth = 1.5;
+                ctx.shadowColor = '#b026ff';
+                ctx.shadowBlur = 6;
+                ctx.fillRect(rightPaneX - 16, spr2Y - 16, 32, 32);
+                ctx.strokeRect(rightPaneX - 16, spr2Y - 16, 32, 32);
+                ctx.shadowBlur = 0;
+
+                ctx.fillStyle = '#b026ff';
+                ctx.font = '10px monospace';
+                ctx.fillText('Ω₇₀', rightPaneX - 10, spr2Y + 3);
+
+                // Dotted linkage from moshidori spread to off-pane observers
+                const lastPt = pathPoints[pathPoints.length - 1];
+                ctx.strokeStyle = 'rgba(176, 38, 255, 0.3)';
+                ctx.setLineDash([3, 3]);
+                ctx.beginPath();
+                ctx.moveTo(lastPt.x, lastPt.y);
+                ctx.lineTo(rightPaneX, spr1Y);
+                ctx.moveTo(lastPt.x, lastPt.y);
+                ctx.lineTo(rightPaneX, spr2Y);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+            } else {
+                // SdPH Standard State Path Trace
+                ctx.strokeStyle = '#00ff66';
+                ctx.lineWidth = 3;
+                ctx.shadowColor = '#00ff66';
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                for (let t = 0; t < 100; t++) {
+                    const rad = (t * 0.1) + angle;
+                    const x = cx + Math.cos(rad) * (t * 2);
+                    const y = cy + Math.sin(rad * 1.5) * (t * 1.5);
+                    if (t === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+                ctx.shadowBlur = 0;
             }
 
             animFrame = requestAnimationFrame(draw);
