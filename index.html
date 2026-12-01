@@ -472,78 +472,198 @@
     </footer>
 
     <script>
-        // Access Gate Logic (Target answer = 116)
-        function verifyGate() {
-            const val = document.getElementById('gate-input').value.trim();
+    // Explicit Event Listener Binding
+    document.addEventListener('DOMContentLoaded', () => {
+        const gateInput = document.getElementById('gate-input');
+        const gateBtn = document.querySelector('.gate-btn');
+        const gateOverlay = document.getElementById('gate-overlay');
+        const gateError = document.getElementById('gate-error');
+
+        function executeVerification() {
+            if (!gateInput) return;
+            const val = gateInput.value.trim();
             if (val === "116") {
-                document.getElementById('gate-overlay').style.display = 'none';
+                gateOverlay.style.display = 'none';
                 initCanvas();
             } else {
-                const err = document.getElementById('gate-error');
-                err.style.display = 'block';
-                setTimeout(() => { err.style.display = 'none'; }, 2500);
+                if (gateError) {
+                    gateError.style.display = 'block';
+                    setTimeout(() => { gateError.style.display = 'none'; }, 2500);
+                }
             }
         }
 
-        document.getElementById('gate-input').addEventListener('keypress', function (e) {
-            if (e.key === 'Enter') verifyGate();
+        if (gateBtn) {
+            gateBtn.addEventListener('click', executeVerification);
+        }
+
+        if (gateInput) {
+            gateInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') executeVerification();
+            });
+        }
+    });
+
+    // Make global for fallback inline calls
+    function verifyGate() {
+        const input = document.getElementById('gate-input');
+        const overlay = document.getElementById('gate-overlay');
+        const error = document.getElementById('gate-error');
+        if (input && input.value.trim() === "116") {
+            overlay.style.display = 'none';
+            initCanvas();
+        } else if (error) {
+            error.style.display = 'block';
+            setTimeout(() => { error.style.display = 'none'; }, 2500);
+        }
+    }
+
+    let canvas, ctx;
+    let animFrame;
+    let angle = 0;
+    let epdtUserNodes = [];
+    let sdphUserNodes = [];
+
+    const MOTIF_TUPLE = [8, 5, 2, 1, 4, 7, 10, 13];
+
+    function initCanvas() {
+        canvas = document.getElementById('sim-canvas');
+        if (!canvas) return;
+        ctx = canvas.getContext('2d');
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+
+        canvas.addEventListener('click', function(e) {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const mode = document.getElementById('mode-select').value;
+
+            if (mode === 'epdt') {
+                epdtUserNodes.push({ x, y, id: Date.now() });
+            } else {
+                sdphUserNodes.push({ x, y, id: Date.now() });
+            }
+            updateSim();
         });
 
-        let canvas, ctx;
-        let animFrame;
-        let angle = 0;
+        draw();
+    }
 
-        // Dynamic user-seeded click interactive arrays
-        let epdtUserNodes = [];
-        let sdphUserNodes = [];
+    function resetCanvasState() {
+        epdtUserNodes = [];
+        sdphUserNodes = [];
+        updateSim();
+    }
 
-        // Exact kMotif tuple & Operators from Python engine
-        const MOTIF_TUPLE = [8, 5, 2, 1, 4, 7, 10, 13];
-        const OPERATORS = [
-            "courante-accent", "courante-c-phrasing", "three-voice-fugue",
-            "drome-note-length", "note-apoptosis", "stochastic-next-note",
-            "tempering-semiquaver", "harmonic-air"
-        ];
-
-        function initCanvas() {
-            canvas = document.getElementById('sim-canvas');
-            ctx = canvas.getContext('2d');
-            canvas.width = canvas.offsetWidth;
-            canvas.height = canvas.offsetHeight;
-
-            // Interactive Click Handler for Both Modes
-            canvas.addEventListener('click', function(e) {
-                const rect = canvas.getBoundingClientRect();
-                const x = e.clientX - rect.left;
-                const y = e.clientY - rect.top;
-                const mode = document.getElementById('mode-select').value;
-
-                if (mode === 'epdt') {
-                    epdtUserNodes.push({ x, y, id: Date.now() });
-                } else {
-                    sdphUserNodes.push({ x, y, id: Date.now() });
-                }
-                updateSim();
-            });
-
-            draw();
-        }
-
-        function resetCanvasState() {
-            epdtUserNodes = [];
-            sdphUserNodes = [];
-            updateSim();
-        }
-
-        function updateSim() {
-            const mode = document.getElementById('mode-select').value;
-            const hint = document.getElementById('canvas-hint');
-            if (mode === 'epdt') {
+    function updateSim() {
+        const modeSelect = document.getElementById('mode-select');
+        const hint = document.getElementById('canvas-hint');
+        if (modeSelect && hint) {
+            if (modeSelect.value === 'epdt') {
                 hint.innerText = "Click canvas to seed custom moshidori gatefigure box";
             } else {
                 hint.innerText = "Click canvas to append state-dependent history trail nodes";
             }
-            if (ctx) draw();
+        }
+        if (ctx) draw();
+    }
+
+    function draw() {
+        cancelAnimationFrame(animFrame);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const modeSelect = document.getElementById('mode-select');
+        const mode = modeSelect ? modeSelect.value : 'epdt';
+        const epsSlider = document.getElementById('epsilon-slider');
+        const eps = epsSlider ? parseFloat(epsSlider.value) : 5;
+        const cx = (canvas.width / 2) - 40;
+        const cy = canvas.height / 2;
+
+        angle += 0.015;
+
+        // Background Grid
+        ctx.strokeStyle = '#1e0c38';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < canvas.width; x += 30) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+        }
+        for (let y = 0; y < canvas.height; y += 30) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
         }
 
-        function draw
+        if (mode === 'epdt') {
+            const fieldPoints = [];
+            const spiralTurns = 3.5 * Math.PI;
+            const steps = 180;
+            const a = 12;
+            const b = 0.12;
+
+            for (let i = 0; i < steps; i++) {
+                const theta = (i / steps) * spiralTurns + angle;
+                const r = a * Math.exp(b * (theta - angle)) + (eps * 3);
+                const spiroidX = cx + r * Math.cos(theta);
+                const spiroidY = cy + r * Math.sin(theta);
+                const vx = -r * Math.sin(theta) + b * r * Math.cos(theta);
+                const vy =  r * Math.cos(theta) + b * r * Math.sin(theta);
+                fieldPoints.push({ x: spiroidX, y: spiroidY, vx, vy, theta, r });
+            }
+
+            // Spiroid Vector Field Lines
+            ctx.strokeStyle = 'rgba(176, 38, 255, 0.4)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            fieldPoints.forEach((pt, idx) => {
+                if (idx % 4 === 0) {
+                    ctx.moveTo(pt.x, pt.y);
+                    ctx.lineTo(pt.x + pt.vx * 0.15, pt.y + pt.vy * 0.15);
+                }
+            });
+            ctx.stroke();
+
+            // 1:4:7 Harmonic Tail Lines
+            const harmonics = [
+                { freq: 1, color: '#00ff66', width: 2.5, glow: 8 },
+                { freq: 4, color: '#b026ff', width: 1.8, glow: 4 },
+                { freq: 7, color: '#00e5ff', width: 1.2, glow: 2 }
+            ];
+
+            harmonics.forEach(h => {
+                ctx.strokeStyle = h.color;
+                ctx.lineWidth = h.width;
+                ctx.shadowColor = h.color;
+                ctx.shadowBlur = h.glow;
+                ctx.beginPath();
+                fieldPoints.forEach((pt, idx) => {
+                    const phase = (idx / steps) * Math.PI * 2 * h.freq;
+                    const offX = Math.cos(phase + angle * 2) * (h.freq * 2.5 + eps * 1.2);
+                    const offY = Math.sin(phase + angle * 2) * (h.freq * 2.5 + eps * 1.2);
+                    if (idx === 0) ctx.moveTo(pt.x + offX, pt.y + offY);
+                    else ctx.lineTo(pt.x + offX, pt.y + offY);
+                });
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+            });
+
+            // Moshidori Boxes
+            const anchorIndices = [30, 75, 120, 165];
+            let allBoxes = anchorIndices.map((idx, nIdx) => {
+                const pt = fieldPoints[idx];
+                return {
+                    x: pt.x, y: pt.y,
+                    size: 22 + (nIdx % 2) * 6,
+                    color: (nIdx % 2 === 0) ? '#00ff66' : '#b026ff',
+                    label: `k=${MOTIF_TUPLE[nIdx % 8]}`
+                };
+            });
+
+            epdtUserNodes.forEach((uNode, uIdx) => {
+                const lane = (uIdx + 4) % 8;
+                allBoxes.push({
+                    x: uNode.x + Math.sin(angle * 2 + uIdx) * 4,
+                    y: uNode.y + Math.cos(angle * 2 + uIdx) * 4,
+                    size: 24,
+                    color: '#00e5ff',
+                    label: `k=${MOTIF_TUPLE[lane]}`
+                });
+            });
