@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SdPH : EpDT — Theoretical Framework & Simulator</title>
+    <title>SdPH : EpDT — Theoretical Framework & Éktale Pathfield Simulator</title>
 
     <!-- MathJax for LaTeX Rendering -->
     <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
@@ -20,6 +20,7 @@
             --neon-green-glow: rgba(0, 255, 102, 0.35);
             --neon-purple: #b026ff;
             --neon-purple-glow: rgba(176, 38, 255, 0.35);
+            --neon-cyan: #00e5ff;
             --font-mono: 'Fira Code', 'Courier New', monospace;
         }
 
@@ -35,7 +36,7 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             line-height: 1.6;
             padding: 2rem 1rem;
-            max-width: 1100px;
+            max-width: 1150px;
             margin: 0 auto;
         }
 
@@ -61,7 +62,7 @@
             box-shadow: 0 0 25px var(--neon-green-glow);
             border-radius: 12px;
             padding: 2.5rem;
-            max-width: 540px;
+            max-width: 560px;
             width: 100%;
             text-align: center;
             position: relative;
@@ -108,10 +109,10 @@
         }
 
         .challenge-gif {
-            width: 96px;
-            height: 96px;
+            width: 76px;
+            height: 76px;
             object-fit: contain;
-            border-radius: 3px;
+            border-radius: 6px;
             border: 1px solid var(--neon-purple);
             background: #000;
             flex-shrink: 0;
@@ -249,7 +250,7 @@
 
         #sim-canvas {
             width: 100%;
-            height: 360px;
+            height: 380px;
             background: #05020a;
             border: 1px solid var(--border-color);
             border-radius: 8px;
@@ -263,7 +264,7 @@
             font-family: var(--font-mono);
             font-size: 0.75rem;
             color: var(--text-muted);
-            background: rgba(5, 2, 10, 0.8);
+            background: rgba(5, 2, 10, 0.85);
             padding: 4px 8px;
             border-radius: 4px;
             pointer-events: none;
@@ -295,6 +296,24 @@
             margin: 1rem 0;
             border-radius: 0 6px 6px 0;
             overflow-x: auto;
+        }
+
+        /* Operator Badge Strip */
+        .operator-strip {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 0.8rem;
+        }
+
+        .op-badge {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            background: rgba(42, 21, 72, 0.6);
+            border: 1px solid var(--border-color);
+            color: var(--neon-cyan);
+            padding: 2px 6px;
+            border-radius: 4px;
         }
 
         /* Comparison Matrix */
@@ -339,7 +358,7 @@
             <div class="challenge-box">
                 <div class="challenge-text">
                     <strong>Verification Challenge:</strong><br>
-                    <em>"What area is formed by the simple \( k\text{Motif} \) encoding \( |3n - 2| \) over \( n \in \{-2,\dots,5\} \) about a trivial turnbasis, with convexity (think Vitali)?"</em>
+                    <em>"What area is formed by the simple \(k\text{Motif}\) encoding \(\vert{}3n - 2\vert{}\) over \(n \in \{-2,\dots,5\}\) about a trivial turnbasis, with convexity (think Vitali)?"</em>
                 </div>
                 <img src="./kmotif_n_index_LDRDLDRU.gif"
                      alt="kMotif LDRDLDRU sequence animation"
@@ -355,33 +374,44 @@
     <!-- MAIN INTERFACE (Revealed upon unlock) -->
     <header>
         <h1>SdPH : EpDT</h1>
-        <div class="subtitle">State-Dependent Path History vs Entwined-Path Degree Theoretics</div>
+        <div class="subtitle">State-Dependent Path History & Éktale Fiber-Voxel Field</div>
     </header>
 
     <div class="grid grid-2col">
         <!-- Interactive Canvas & Controls -->
         <div class="card">
             <h2>
-                <span>Interactive Path Simulator</span>
+                <span>Spiroid Pathfield Simulator</span>
                 <button class="btn-reset" onclick="resetCanvasState()">Reset Nodes</button>
             </h2>
 
             <div class="control-group">
                 <label for="mode-select">Theoretical Paradigm</label>
                 <select id="mode-select" onchange="updateSim()">
-                    <option value="epdt">EpDT: Spiroid Vector-Field & Moshidori Gatefigures</option>
+                    <option value="epdt">EpDT: Spiroid Presheaf & Moshidori Gatefigures</option>
                     <option value="sdph">SdPH: State-Dependent Path History Trajectory</option>
                 </select>
             </div>
 
             <div class="control-group">
-                <label for="epsilon-slider">Epsilon Status (\(\epsilon\)-tail strength)</label>
+                <label for="epsilon-slider">Epsilon Tail Status (\(\epsilon\)-strength / presheaf scale)</label>
                 <input type="range" id="epsilon-slider" min="1" max="10" value="5" oninput="updateSim()">
             </div>
 
             <div class="canvas-wrapper">
                 <canvas id="sim-canvas"></canvas>
                 <div class="canvas-hint" id="canvas-hint">Click canvas to seed custom moshidori gatefigure box</div>
+            </div>
+
+            <div class="operator-strip">
+                <span class="op-badge">0: courante-accent (8)</span>
+                <span class="op-badge">1: courante-c-phrasing (5)</span>
+                <span class="op-badge">2: three-voice-fugue (2)</span>
+                <span class="op-badge">3: drome-note-length (1)</span>
+                <span class="op-badge">4: note-apoptosis (4)</span>
+                <span class="op-badge">5: stochastic-next (7)</span>
+                <span class="op-badge">6: tempering-semiquaver (10)</span>
+                <span class="op-badge">7: harmonic-air (13)</span>
             </div>
         </div>
 
@@ -394,13 +424,14 @@
                 $$\mathcal{H}_{t+1} = \int_{0}^{t} \Phi(s, x(s)) \, ds + \sum_{k=1}^{n} \delta(t - t_k) \cdot \mathbf{K}_{motif}$$
             </div>
 
-            <p><strong>EpDT (Entwined-Path Degree Tensor):</strong></p>
+            <p><strong>Étale Fiber Presheaf & kMotif Decomp:</strong></p>
             <div class="math-block">
+                $$y_i = 6y + i, \quad p_i = 2x - 3y_i, \quad n \in \{-2, 5\}$$
                 $$\mathbf{D}_{entwined} = \bigotimes_{i=1}^{M} \text{deg}(v_i) \cdot \left[ \mathbf{I} + \epsilon \cdot \nabla \Psi_{1:4:7} \right]$$
             </div>
 
             <p style="font-size: 0.95rem; color: var(--text-muted);">
-                The \( k\text{Motif} \) is constructed directly from the explicit \( |3n - 2| \) sequence over \( n \in \{-2,\dots,5\} \), defining convex turnbasis boundary deformations mapped onto localized square gatefigures.
+                The \(k\text{Motif}\) tuple \((8, 5, 2, 1, 4, 7, 10, 13)\) parameterizes the King-Wen 64-hexagram partition into 8 operator lanes, linking local presheaf sections directly to spatial GLB voxels.
             </p>
         </div>
     </div>
@@ -420,7 +451,7 @@
                 <tr>
                     <td>Node Representation</td>
                     <td>Sequential Memory Traversal</td>
-                    <td>\( |3n-2| \) \( k\text{Motif} \) Floating Moshidori Boxes</td>
+                    <td>\(\vert{}3n-2\vert{}\) \(k\text{Motif}\) Moshidori Voxels (\(n \in \{-2, 5\}\))</td>
                 </tr>
                 <tr>
                     <td>Tail Topology</td>
@@ -430,7 +461,7 @@
                 <tr>
                     <td>Interpolation Field</td>
                     <td>Continuous State Integrator</td>
-                    <td>Spiroid Vector-Field Tensor (\(\nabla \Psi\))</td>
+                    <td>6-Fold Étale Fiber Presheaf (\(p_i = 2x - 3y_i\))</td>
                 </tr>
             </tbody>
         </table>
@@ -466,6 +497,14 @@
         let epdtUserNodes = [];
         let sdphUserNodes = [];
 
+        // Exact kMotif tuple & Operators from Python engine
+        const MOTIF_TUPLE = [8, 5, 2, 1, 4, 7, 10, 13];
+        const OPERATORS = [
+            "courante-accent", "courante-c-phrasing", "three-voice-fugue",
+            "drome-note-length", "note-apoptosis", "stochastic-next-note",
+            "tempering-semiquaver", "harmonic-air"
+        ];
+
         function initCanvas() {
             canvas = document.getElementById('sim-canvas');
             ctx = canvas.getContext('2d');
@@ -480,10 +519,8 @@
                 const mode = document.getElementById('mode-select').value;
 
                 if (mode === 'epdt') {
-                    // Seed a new interactive moshidori gatefigure box at click point
                     epdtUserNodes.push({ x, y, id: Date.now() });
                 } else {
-                    // Append a state history memory node into the integral sequence
                     sdphUserNodes.push({ x, y, id: Date.now() });
                 }
                 updateSim();
@@ -502,208 +539,11 @@
             const mode = document.getElementById('mode-select').value;
             const hint = document.getElementById('canvas-hint');
             if (mode === 'epdt') {
-                hint.innerText = "Click canvas to seed interactive moshidori gatefigure boxes";
+                hint.innerText = "Click canvas to seed custom moshidori gatefigure box";
             } else {
                 hint.innerText = "Click canvas to append state-dependent history trail nodes";
             }
             if (ctx) draw();
         }
 
-        function draw() {
-            cancelAnimationFrame(animFrame);
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-            const mode = document.getElementById('mode-select').value;
-            const eps = parseFloat(document.getElementById('epsilon-slider').value);
-            const cx = (canvas.width / 2) - 40;
-            const cy = canvas.height / 2;
-
-            angle += 0.015;
-
-            // Background Grid Lines
-            ctx.strokeStyle = '#1e0c38';
-            ctx.lineWidth = 1;
-            for (let x = 0; x < canvas.width; x += 30) {
-                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
-            }
-            for (let y = 0; y < canvas.height; y += 30) {
-                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
-            }
-
-            if (mode === 'epdt') {
-                // 1. SPIROID VECTOR-FIELD GENERATION
-                const fieldPoints = [];
-                const spiralTurns = 3.5 * Math.PI;
-                const steps = 180;
-                const a = 12;
-                const b = 0.12;
-
-                for (let i = 0; i < steps; i++) {
-                    const theta = (i / steps) * spiralTurns + angle;
-                    const r = a * Math.exp(b * (theta - angle)) + (eps * 3);
-                    const spiroidX = cx + r * Math.cos(theta);
-                    const spiroidY = cy + r * Math.sin(theta);
-                    const vx = -r * Math.sin(theta) + b * r * Math.cos(theta);
-                    const vy =  r * Math.cos(theta) + b * r * Math.sin(theta);
-                    fieldPoints.push({ x: spiroidX, y: spiroidY, vx, vy, theta, r });
-                }
-
-                // Spiroid Inner Vector Field Lines
-                ctx.strokeStyle = 'rgba(176, 38, 255, 0.4)';
-                ctx.lineWidth = 1.2;
-                ctx.beginPath();
-                fieldPoints.forEach((pt, idx) => {
-                    if (idx % 4 === 0) {
-                        ctx.moveTo(pt.x, pt.y);
-                        ctx.lineTo(pt.x + pt.vx * 0.15, pt.y + pt.vy * 0.15);
-                    }
-                });
-                ctx.stroke();
-
-                // 2. 1:4:7 HARMONIC TAILS DECOMPOSED ALONG SPIROID FIELD
-                const harmonics = [
-                    { freq: 1, color: '#00ff66', width: 2.5, glow: 8 },
-                    { freq: 4, color: '#b026ff', width: 1.8, glow: 4 },
-                    { freq: 7, color: '#00e5ff', width: 1.2, glow: 2 }
-                ];
-
-                harmonics.forEach(h => {
-                    ctx.strokeStyle = h.color;
-                    ctx.lineWidth = h.width;
-                    ctx.shadowColor = h.color;
-                    ctx.shadowBlur = h.glow;
-                    ctx.beginPath();
-
-                    fieldPoints.forEach((pt, idx) => {
-                        const phase = (idx / steps) * Math.PI * 2 * h.freq;
-                        const offX = Math.cos(phase + angle * 2) * (h.freq * 2.5 + eps * 1.2);
-                        const offY = Math.sin(phase + angle * 2) * (h.freq * 2.5 + eps * 1.2);
-
-                        if (idx === 0) ctx.moveTo(pt.x + offX, pt.y + offY);
-                        else ctx.lineTo(pt.x + offX, pt.y + offY);
-                    });
-                    ctx.stroke();
-                    ctx.shadowBlur = 0;
-                });
-
-                // 3. DEFAULT MOSHIDORI BOX SPRITES ANCHORED TO SPIROID NODES
-                const anchorIndices = [30, 75, 120, 165];
-                let allBoxes = anchorIndices.map((idx, nIdx) => {
-                    const pt = fieldPoints[idx];
-                    return { x: pt.x, y: pt.y, size: 22 + (nIdx % 2) * 6, color: (nIdx % 2 === 0) ? '#00ff66' : '#b026ff' };
-                });
-
-                // Append user-seeded click boxes
-                epdtUserNodes.forEach((uNode, uIdx) => {
-                    allBoxes.push({
-                        x: uNode.x + Math.sin(angle * 2 + uIdx) * 4,
-                        y: uNode.y + Math.cos(angle * 2 + uIdx) * 4,
-                        size: 24,
-                        color: (uIdx % 2 === 0) ? '#00e5ff' : '#00ff66'
-                    });
-                });
-
-                // Render all Moshidori Gatefigure Boxes
-                allBoxes.forEach((box) => {
-                    ctx.fillStyle = '#130a24';
-                    ctx.strokeStyle = box.color;
-                    ctx.lineWidth = 1.8;
-                    ctx.shadowColor = box.color;
-                    ctx.shadowBlur = 8;
-                    ctx.fillRect(box.x - box.size / 2, box.y - box.size / 2, box.size, box.size);
-                    ctx.strokeRect(box.x - box.size / 2, box.y - box.size / 2, box.size, box.size);
-                    ctx.shadowBlur = 0;
-
-                    // Inner Vector Crosshair
-                    ctx.strokeStyle = 'rgba(226, 217, 243, 0.6)';
-                    ctx.lineWidth = 1;
-                    ctx.beginPath();
-                    ctx.moveTo(box.x - 4, box.y); ctx.lineTo(box.x + 4, box.y);
-                    ctx.moveTo(box.x, box.y - 4); ctx.lineTo(box.x, box.y + 4);
-                    ctx.stroke();
-
-                    // Sprouting Epsilon Tail from Box
-                    ctx.strokeStyle = box.color === '#00ff66' ? '#b026ff' : '#00ff66';
-                    ctx.beginPath();
-                    ctx.moveTo(box.x + box.size / 2, box.y - box.size / 2);
-                    ctx.quadraticCurveTo(
-                        box.x + box.size + 15, box.y - box.size - 5,
-                        box.x + box.size + (eps * 3), box.y - box.size + (eps * 2)
-                    );
-                    ctx.stroke();
-                });
-
-                // 4. OFF-PANE OBSERVERS (Right Side Pane)
-                const rightPaneX = canvas.width - 50;
-                const obs = [
-                    { label: 'Ω₄₀', y: cy - 70, color: '#00ff66' },
-                    { label: 'Ω₇₀', y: cy + 70, color: '#b026ff' }
-                ];
-
-                obs.forEach(o => {
-                    ctx.fillStyle = '#130a24';
-                    ctx.strokeStyle = o.color;
-                    ctx.lineWidth = 1.5;
-                    ctx.shadowColor = o.color;
-                    ctx.shadowBlur = 6;
-                    ctx.fillRect(rightPaneX - 16, o.y - 16, 32, 32);
-                    ctx.strokeRect(rightPaneX - 16, o.y - 16, 32, 32);
-                    ctx.shadowBlur = 0;
-
-                    ctx.fillStyle = o.color;
-                    ctx.font = '10px monospace';
-                    ctx.fillText(o.label, rightPaneX - 10, o.y + 3);
-
-                    const headPt = fieldPoints[fieldPoints.length - 1];
-                    ctx.strokeStyle = 'rgba(176, 38, 255, 0.35)';
-                    ctx.setLineDash([3, 3]);
-                    ctx.beginPath();
-                    ctx.moveTo(headPt.x, headPt.y);
-                    ctx.lineTo(rightPaneX - 16, o.y);
-                    ctx.stroke();
-                    ctx.setLineDash([]);
-                });
-
-            } else {
-                // SdPH INTERACTIVE STATE HISTORY MODE
-                let defaultPoints = [];
-                for (let t = 0; t < 80; t++) {
-                    const rad = (t * 0.08) + angle;
-                    defaultPoints.push({
-                        x: cx + Math.cos(rad) * (t * 2.2),
-                        y: cy + Math.sin(rad * 1.3) * (t * 1.8)
-                    });
-                }
-
-                // Concatenate user-clicked points into the history trajectory
-                const fullTrail = [...defaultPoints, ...sdphUserNodes];
-
-                ctx.strokeStyle = '#00ff66';
-                ctx.lineWidth = 3;
-                ctx.shadowColor = '#00ff66';
-                ctx.shadowBlur = 8;
-                ctx.beginPath();
-                fullTrail.forEach((pt, idx) => {
-                    if (idx === 0) ctx.moveTo(pt.x, pt.y);
-                    else ctx.lineTo(pt.x, pt.y);
-                });
-                ctx.stroke();
-                ctx.shadowBlur = 0;
-
-                // Draw clickable state nodes
-                sdphUserNodes.forEach((node, idx) => {
-                    ctx.fillStyle = '#b026ff';
-                    ctx.shadowColor = '#b026ff';
-                    ctx.shadowBlur = 10;
-                    ctx.beginPath();
-                    ctx.arc(node.x, node.y, 6, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.shadowBlur = 0;
-                });
-            }
-
-            animFrame = requestAnimationFrame(draw);
-        }
-    </script>
-</body>
-</html>
+        function draw
