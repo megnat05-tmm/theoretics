@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SdPH : EpDT — Theoretical Framework & Simulator</title>
+    <title>SdPH : EpDT — Theoretical Framework & Interactive Cell Simulator</title>
 
     <!-- MathJax for LaTeX Rendering -->
     <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
@@ -35,7 +35,7 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             line-height: 1.6;
             padding: 2rem 1rem;
-            max-width: 1100px;
+            max-width: 1200px;
             margin: 0 auto;
         }
 
@@ -131,9 +131,9 @@
             text-align: center;
         }
 
-            .gate-input:focus {
-                box-shadow: 0 0 12px var(--neon-purple-glow);
-            }
+        .gate-input:focus {
+            box-shadow: 0 0 12px var(--neon-purple-glow);
+        }
 
         .gate-btn {
             width: 100%;
@@ -150,10 +150,10 @@
             letter-spacing: 1px;
         }
 
-            .gate-btn:hover {
-                background: #33ff85;
-                box-shadow: 0 0 18px var(--neon-green-glow);
-            }
+        .gate-btn:hover {
+            background: #33ff85;
+            box-shadow: 0 0 18px var(--neon-green-glow);
+        }
 
         .gate-error {
             color: #ff3366;
@@ -196,7 +196,7 @@
 
         @media (min-width: 850px) {
             .grid-2col {
-                grid-template-columns: 1fr 1fr;
+                grid-template-columns: 1.2fr 0.8fr;
             }
         }
 
@@ -208,19 +208,28 @@
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
         }
 
-            .card h2 {
-                font-family: var(--font-mono);
-                color: var(--neon-green);
-                font-size: 1.3rem;
-                margin-bottom: 1rem;
-                display: flex;
-                align-items: center;
-                gap: 0.5rem;
-            }
+        .card h2 {
+            font-family: var(--font-mono);
+            color: var(--neon-green);
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
 
         /* Simulator Controls */
+        .control-row {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
         .control-group {
-            margin-bottom: 1.2rem;
+            flex: 1;
+            min-width: 160px;
+            margin-bottom: 0.5rem;
         }
 
         label {
@@ -241,13 +250,56 @@
             font-family: var(--font-mono);
         }
 
+        .btn-group {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .btn-small {
+            background: rgba(176, 38, 255, 0.15);
+            border: 1px solid var(--neon-purple);
+            color: var(--text-main);
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            padding: 0.4rem 0.8rem;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-small:hover {
+            background: var(--neon-purple);
+            color: #fff;
+        }
+
         /* Canvas Area */
+        .canvas-container {
+            position: relative;
+            width: 100%;
+        }
+
         #sim-canvas {
             width: 100%;
-            height: 340px;
+            height: 420px;
             background: #05020a;
             border: 1px solid var(--border-color);
             border-radius: 8px;
+            cursor: crosshair;
+        }
+
+        .canvas-hint {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            background: rgba(5, 2, 10, 0.8);
+            padding: 4px 8px;
+            border-radius: 4px;
+            pointer-events: none;
+            border: 1px solid var(--border-color);
         }
 
         /* LaTeX / Equations */
@@ -324,22 +376,40 @@
     <div class="grid grid-2col">
         <!-- Interactive Canvas & Controls -->
         <div class="card">
-            <h2>Interactive Path Simulator</h2>
+            <h2>
+                <span>Multi-Cell Path Simulator</span>
+                <span id="active-cells-count" style="font-size: 0.8rem; color: var(--neon-purple);">Cells: 0</span>
+            </h2>
 
-            <div class="control-group">
-                <label for="mode-select">Theoretical Paradigm</label>
-                <select id="mode-select" onchange="updateSim()">
-                    <option value="epdt">EpDT: Entwined-Path Degree (kMotif Sprouting)</option>
-                    <option value="sdph">SdPH: State-Dependent Path History</option>
-                </select>
+            <div class="control-row">
+                <div class="control-group">
+                    <label for="mode-select">Theoretical Paradigm</label>
+                    <select id="mode-select" onchange="updateSim()">
+                        <option value="epdt">EpDT: Entwined-Path Degree (kMotif Sprouting)</option>
+                        <option value="sdph">SdPH: State-Dependent Path History</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="grid-size-slider">Cell Resolution: <span id="grid-size-val">24px</span></label>
+                    <input type="range" id="grid-size-slider" min="16" max="40" step="4" value="24" oninput="changeGridSize(this.value)">
+                </div>
+
+                <div class="control-group">
+                    <label for="epsilon-slider">Epsilon (\(\epsilon\)-tail strength): <span id="eps-val">5</span></label>
+                    <input type="range" id="epsilon-slider" min="1" max="10" value="5" oninput="updateEpsVal(this.value)">
+                </div>
             </div>
 
-            <div class="control-group">
-                <label for="epsilon-slider">Epsilon Status (\(\epsilon\)-tail strength)</label>
-                <input type="range" id="epsilon-slider" min="1" max="10" value="5" oninput="updateSim()">
+            <div class="btn-group">
+                <button class="btn-small" onclick="seedDefaultPattern()">Seed Default kMotif Grid</button>
+                <button class="btn-small" onclick="clearGrid()">Clear All Cells</button>
             </div>
 
-            <canvas id="sim-canvas"></canvas>
+            <div class="canvas-container" style="margin-top: 1rem;">
+                <canvas id="sim-canvas"></canvas>
+                <div class="canvas-hint">Click or drag across grid cells to toggle kMotif state nodes</div>
+            </div>
         </div>
 
         <!-- Formal Mathematical Framework -->
@@ -357,7 +427,7 @@
             </div>
 
             <p style="font-size: 0.95rem; color: var(--text-muted);">
-                The framework resolves interpolation-fields by evaluating topological turns across discrete step sequences, enforcing structural boundary constraints under convex deformations.
+                The multi-cell grid dynamically resolves state interpolation across localized spatial metrics, mapping topological turns onto discrete square $k\text{Motif}$ units.
             </p>
         </div>
     </div>
@@ -377,7 +447,7 @@
                 <tr>
                     <td>Node Representation</td>
                     <td>Sequential Memory Trace</td>
-                    <td>Square kMotifs (\(\Omega_{40} \cdot \Omega_{70}\))</td>
+                    <td>Square kMotifs (\(\Omega_{40} \dots \Omega_{100}\))</td>
                 </tr>
                 <tr>
                     <td>Tail Topology</td>
@@ -396,6 +466,7 @@
     <footer>
         &ldquo;Zeus, who guided men to think, who has laid it down that wisdom comes through suffering.&rdquo; &mdash; Aeschylus, <em>Agamemnon</em>
     </footer>
+
     <script>
         // Access Gate Logic (Target answer = 116)
         function verifyGate() {
@@ -414,16 +485,130 @@
             if (e.key === 'Enter') verifyGate();
         });
 
+        // Simulator State
         let canvas, ctx;
         let animFrame;
         let angle = 0;
+        let cellSize = 24;
+        let cols = 0, rows = 0;
+        let cellGrid = []; // 2D array of active cell state metrics
+        let isMouseDown = false;
+        let drawMode = true; // true = activate, false = deactivate
 
         function initCanvas() {
             canvas = document.getElementById('sim-canvas');
             ctx = canvas.getContext('2d');
+            
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            // Mouse Interaction Listeners
+            canvas.addEventListener('mousedown', (e) => {
+                isMouseDown = true;
+                const pos = getGridPos(e);
+                if (pos) {
+                    drawMode = !cellGrid[pos.r][pos.c];
+                    toggleCell(pos.r, pos.c, drawMode);
+                }
+            });
+
+            canvas.addEventListener('mousemove', (e) => {
+                if (!isMouseDown) return;
+                const pos = getGridPos(e);
+                if (pos) {
+                    toggleCell(pos.r, pos.c, drawMode);
+                }
+            });
+
+            window.addEventListener('mouseup', () => { isMouseDown = false; });
+
+            seedDefaultPattern();
+            draw();
+        }
+
+        function resizeCanvas() {
             canvas.width = canvas.offsetWidth;
             canvas.height = canvas.offsetHeight;
-            draw();
+            cols = Math.floor((canvas.width - 70) / cellSize); // Leave space on right for Globular Region Observers
+            rows = Math.floor(canvas.height / cellSize);
+            
+            // Re-initialize grid size preserving previous data where possible
+            let newGrid = Array(rows).fill(0).map(() => Array(cols).fill(false));
+            if (cellGrid.length > 0) {
+                for (let r = 0; r < Math.min(rows, cellGrid.length); r++) {
+                    for (let c = 0; c < Math.min(cols, cellGrid[0].length); c++) {
+                        newGrid[r][c] = cellGrid[r][c];
+                    }
+                }
+            }
+            cellGrid = newGrid;
+            updateCellCountDisplay();
+        }
+
+        function getGridPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const c = Math.floor(x / cellSize);
+            const r = Math.floor(y / cellSize);
+            if (r >= 0 && r < rows && c >= 0 && c < cols) {
+                return { r, c };
+            }
+            return null;
+        }
+
+        function toggleCell(r, c, state) {
+            if (cellGrid[r] && cellGrid[r][c] !== undefined) {
+                cellGrid[r][c] = state;
+                updateCellCountDisplay();
+            }
+        }
+
+        function updateCellCountDisplay() {
+            let count = 0;
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (cellGrid[r][c]) count++;
+                }
+            }
+            document.getElementById('active-cells-count').innerText = `Cells: ${count}`;
+        }
+
+        function changeGridSize(val) {
+            cellSize = parseInt(val);
+            document.getElementById('grid-size-val').innerText = `${cellSize}px`;
+            resizeCanvas();
+        }
+
+        function updateEpsVal(val) {
+            document.getElementById('eps-val').innerText = val;
+            updateSim();
+        }
+
+        function clearGrid() {
+            cellGrid = Array(rows).fill(0).map(() => Array(cols).fill(false));
+            updateCellCountDisplay();
+            updateSim();
+        }
+
+        function seedDefaultPattern() {
+            clearGrid();
+            const midR = Math.floor(rows / 2);
+            const midC = Math.floor(cols / 2);
+            
+            // Seed a symmetrical ring of kMotif cells
+            const points = [
+                [midR-2, midC-2], [midR-2, midC+2], [midR+2, midC-2], [midR+2, midC+2],
+                [midR-3, midC], [midR+3, midC], [midR, midC-3], [midR, midC+3],
+                [midR-1, midC-1], [midR+1, midC+1], [midR-1, midC+1], [midR+1, midC-1]
+            ];
+            
+            points.forEach(([r, c]) => {
+                if (r >= 0 && r < rows && c >= 0 && c < cols) {
+                    cellGrid[r][c] = true;
+                }
+            });
+            updateCellCountDisplay();
         }
 
         function updateSim() {
@@ -436,114 +621,153 @@
 
             const mode = document.getElementById('mode-select').value;
             const eps = parseFloat(document.getElementById('epsilon-slider').value);
-            const cx = (canvas.width / 2) - 30; // Slightly left-aligned to clear right sprite pane
-            const cy = canvas.height / 2;
 
-            angle += 0.02;
+            angle += 0.025;
 
-            // Draw Grid Lines
-            ctx.strokeStyle = '#1e0c38';
+            // Draw Fine Grid Overlay
+            ctx.strokeStyle = '#1a0b33';
             ctx.lineWidth = 1;
-            for (let x = 0; x < canvas.width; x += 30) {
-                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+            for (let c = 0; c <= cols; c++) {
+                ctx.beginPath();
+                ctx.moveTo(c * cellSize, 0);
+                ctx.lineTo(c * cellSize, rows * cellSize);
+                ctx.stroke();
             }
-            for (let y = 0; y < canvas.height; y += 30) {
-                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+            for (let r = 0; r <= rows; r++) {
+                ctx.beginPath();
+                ctx.moveTo(0, r * cellSize);
+                ctx.lineTo(cols * cellSize, r * cellSize);
+                ctx.stroke();
+            }
+
+            // Collect active cell coordinates
+            let activeNodes = [];
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (cellGrid[r][c]) {
+                        activeNodes.push({
+                            x: c * cellSize + cellSize / 2,
+                            y: r * cellSize + cellSize / 2,
+                            r, c
+                        });
+                    }
+                }
             }
 
             if (mode === 'epdt') {
-                // Main Node Cluster
-                const numNodes = 5;
-                for (let i = 0; i < numNodes; i++) {
-                    const a = angle + (i * (Math.PI * 2 / numNodes));
-                    const r = 70 + Math.sin(angle * 2 + i) * 18;
-                    const nx = cx + Math.cos(a) * r;
-                    const ny = cy + Math.sin(a) * r;
+                // Render EpDT Mode: Square kMotif Cells & Dual Sprouting Epsilon-Tails
+                activeNodes.forEach((node, idx) => {
+                    const a = angle + idx * 0.4;
+                    const nx = node.x;
+                    const ny = node.y;
 
-                    // Tail 1 (Purple)
+                    // Tail 1 (Purple Epsilon Tail)
                     ctx.strokeStyle = '#b026ff';
-                    ctx.lineWidth = 2;
+                    ctx.lineWidth = 1.5;
                     ctx.beginPath();
                     ctx.moveTo(nx, ny);
-                    ctx.quadraticCurveTo(nx + 30 * Math.cos(a + 0.5), ny + 30 * Math.sin(a + 0.5), nx + (40 + eps * 5) * Math.cos(a + 0.8), ny + (40 + eps * 5) * Math.sin(a + 0.8));
+                    ctx.quadraticCurveTo(
+                        nx + (15 + eps * 2) * Math.cos(a),
+                        ny + (15 + eps * 2) * Math.sin(a),
+                        nx + (25 + eps * 4) * Math.cos(a + 0.8),
+                        ny + (25 + eps * 4) * Math.sin(a + 0.8)
+                    );
                     ctx.stroke();
 
                     // Tail 2 (Neon Green Sprouting Tail)
                     ctx.strokeStyle = '#00ff66';
                     ctx.beginPath();
                     ctx.moveTo(nx, ny);
-                    ctx.quadraticCurveTo(nx - 20 * Math.sin(a), ny - 20 * Math.cos(a), nx - (35 + eps * 4) * Math.sin(a + 0.3), ny - (35 + eps * 4) * Math.cos(a + 0.3));
+                    ctx.quadraticCurveTo(
+                        nx - (12 + eps * 2) * Math.sin(a),
+                        ny - (12 + eps * 2) * Math.cos(a),
+                        nx - (20 + eps * 3) * Math.sin(a + 0.5),
+                        ny - (20 + eps * 3) * Math.cos(a + 0.5)
+                    );
                     ctx.stroke();
 
-                    // Square kMotif Core Node
+                    // Active Cell Square Highlighting
+                    ctx.fillStyle = 'rgba(0, 255, 102, 0.08)';
+                    ctx.fillRect(node.c * cellSize, node.r * cellSize, cellSize, cellSize);
+
+                    // Core Square kMotif Node
                     ctx.fillStyle = '#00ff66';
                     ctx.shadowColor = '#00ff66';
-                    ctx.shadowBlur = 10;
-                    const sz = 14 + eps;
+                    ctx.shadowBlur = 8;
+                    const sz = Math.max(6, cellSize * 0.45);
                     ctx.fillRect(nx - sz / 2, ny - sz / 2, sz, sz);
                     ctx.shadowBlur = 0;
-                }
+                });
 
-                // --- Off-Pane kMotif Sprites (Right Side: Globular Regions 40 & 70) ---
-                const rightPaneX = canvas.width - 55;
+                // Off-Pane kMotif Globular Region Observers (Right Side Pane)
+                const rightPaneX = canvas.width - 35;
+                const regions = [
+                    { label: 'Ω₄₀', yRatio: 0.2, color: '#00ff66' },
+                    { label: 'Ω₇₀', yRatio: 0.5, color: '#b026ff' },
+                    { label: 'Ω₁₀₀', yRatio: 0.8, color: '#00ff66' }
+                ];
 
-                // Globular Region Sprite 1 (Omega 40)
-                const spr1Y = cy - 65 + Math.sin(angle * 1.5) * 8;
-                ctx.fillStyle = '#130a24';
-                ctx.strokeStyle = '#00ff66';
-                ctx.lineWidth = 1.5;
-                ctx.shadowColor = '#00ff66';
-                ctx.shadowBlur = 6;
-                ctx.fillRect(rightPaneX - 16, spr1Y - 16, 32, 32);
-                ctx.strokeRect(rightPaneX - 16, spr1Y - 16, 32, 32);
-                ctx.shadowBlur = 0;
+                regions.forEach((reg, i) => {
+                    const sprY = canvas.height * reg.yRatio + Math.sin(angle * 1.5 + i) * 6;
+                    ctx.fillStyle = '#130a24';
+                    ctx.strokeStyle = reg.color;
+                    ctx.lineWidth = 1.5;
+                    ctx.shadowColor = reg.color;
+                    ctx.shadowBlur = 6;
+                    ctx.fillRect(rightPaneX - 16, sprY - 16, 32, 32);
+                    ctx.strokeRect(rightPaneX - 16, sprY - 16, 32, 32);
+                    ctx.shadowBlur = 0;
 
-                ctx.fillStyle = '#00ff66';
-                ctx.font = '10px monospace';
-                ctx.fillText('Ω₄₀', rightPaneX - 10, spr1Y + 3);
+                    ctx.fillStyle = reg.color;
+                    ctx.font = '10px monospace';
+                    ctx.fillText(reg.label, rightPaneX - 12, sprY + 4);
 
-                // Globular Region Sprite 2 (Omega 70)
-                const spr2Y = cy + 65 - Math.sin(angle * 1.5) * 8;
-                ctx.fillStyle = '#130a24';
-                ctx.strokeStyle = '#b026ff';
-                ctx.lineWidth = 1.5;
-                ctx.shadowColor = '#b026ff';
-                ctx.shadowBlur = 6;
-                ctx.fillRect(rightPaneX - 16, spr2Y - 16, 32, 32);
-                ctx.strokeRect(rightPaneX - 16, spr2Y - 16, 32, 32);
-                ctx.shadowBlur = 0;
+                    // Entwined connection lines from active grid center to observers
+                    if (activeNodes.length > 0) {
+                        const avgX = activeNodes.reduce((acc, n) => acc + n.x, 0) / activeNodes.length;
+                        const avgY = activeNodes.reduce((acc, n) => acc + n.y, 0) / activeNodes.length;
 
-                ctx.fillStyle = '#b026ff';
-                ctx.font = '10px monospace';
-                ctx.fillText('Ω₇₀', rightPaneX - 10, spr2Y + 3);
-
-                // Subtly connect off-pane sprites to central system
-                ctx.strokeStyle = 'rgba(176, 38, 255, 0.25)';
-                ctx.setLineDash([3, 3]);
-                ctx.beginPath();
-                ctx.moveTo(cx, cy);
-                ctx.lineTo(rightPaneX, spr1Y);
-                ctx.moveTo(cx, cy);
-                ctx.lineTo(rightPaneX, spr2Y);
-                ctx.stroke();
-                ctx.setLineDash([]); // Reset line dash
+                        ctx.strokeStyle = reg.color === '#00ff66' ? 'rgba(0, 255, 102, 0.2)' : 'rgba(176, 38, 255, 0.2)';
+                        ctx.setLineDash([3, 3]);
+                        ctx.beginPath();
+                        ctx.moveTo(avgX, avgY);
+                        ctx.lineTo(rightPaneX - 16, sprY);
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+                    }
+                });
 
             } else {
-                // SdPH Render Mode
-                ctx.strokeStyle = '#00ff66';
-                ctx.lineWidth = 3;
-                ctx.shadowColor = '#00ff66';
-                ctx.shadowBlur = 8;
-                ctx.beginPath();
-                for (let t = 0; t < 100; t++) {
-                    const rad = (t * 0.1) + angle;
-                    const x = cx + Math.cos(rad) * (t * 2);
-                    const y = cy + Math.sin(rad * 1.5) * (t * 1.5);
-                    if (t === 0) ctx.moveTo(x, y);
-                    else ctx.lineTo(x, y);
+                // SdPH Render Mode: Sequential Memory History Traversal
+                if (activeNodes.length > 0) {
+                    ctx.strokeStyle = '#00ff66';
+                    ctx.lineWidth = 2.5;
+                    ctx.shadowColor = '#00ff66';
+                    ctx.shadowBlur = 10;
+                    ctx.beginPath();
+
+                    activeNodes.forEach((node, i) => {
+                        const waveX = node.x + Math.sin(angle + i) * (eps * 1.5);
+                        const waveY = node.y + Math.cos(angle + i) * (eps * 1.5);
+
+                        // Highlight Cell Background
+                        ctx.fillStyle = 'rgba(176, 38, 255, 0.12)';
+                        ctx.fillRect(node.c * cellSize, node.r * cellSize, cellSize, cellSize);
+
+                        if (i === 0) ctx.moveTo(waveX, waveY);
+                        else ctx.lineTo(waveX, waveY);
+                    });
+                    ctx.stroke();
+                    ctx.shadowBlur = 0;
+
+                    // Trace point markers
+                    activeNodes.forEach((node) => {
+                        ctx.fillStyle = '#b026ff';
+                        ctx.beginPath();
+                        ctx.arc(node.x, node.y, 3, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
                 }
-                ctx.stroke();
-                ctx.shadowBlur = 0;
             }
 
             animFrame = requestAnimationFrame(draw);
