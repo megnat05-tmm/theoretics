@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SdPH : EpDT — Theoretical Framework & Éktale Pathfield Simulator</title>
+    <title>SdPH : EpDT — Theoretical Framework & Etales-space Pathfield Simulator</title>
 
     <!-- MathJax for LaTeX Rendering -->
     <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
@@ -385,7 +385,7 @@
     <!-- MAIN INTERFACE (Revealed upon unlock) -->
     <header>
         <h1>SdPH : EpDT</h1>
-        <div class="subtitle">State-Dependent Path History & Éktale Fiber-Voxel Field</div>
+        <div class="subtitle">State-Dependent Path History & Etales-space Fiber-Voxel Field</div>
     </header>
 
     <div class="grid grid-2col">
@@ -439,15 +439,24 @@
                 $$\mathcal{H}_{t+1} = \int_{0}^{t} \Phi(s, x(s)) \, ds + \sum_{k=1}^{n} \delta(t - t_k) \cdot \mathbf{K}_{motif}$$
             </div>
 
-            <p><strong>Étale Fiber Presheaf & kMotif Decomp:</strong></p>
+            <p><strong>Etales-space Fiber Presheaf & kMotif Decomp:</strong></p>
             <div class="math-block">
-                $$y_i = 6y + i, \quad p_i = 2x - 3y_i, \quad n \in \{-2, 5\}$$
+                $$y_i = 6y + i, \quad p_i = 2x - 3y_i, \quad n \in \{-2, -1, \ldots, 5\}$$
                 $$\mathbf{D}_{entwined} = \bigotimes_{i=1}^{M} \text{deg}(v_i) \cdot \left[ \mathbf{I} + \epsilon \cdot \nabla \Psi_{1:4:7} \right]$$
             </div>
 
             <p style="font-size: 0.95rem; color: var(--text-muted);">
                 The \(k\text{Motif}\) tuple \((8, 5, 2, 1, 4, 7, 10, 13)\) parameterizes the King-Wen 64-hexagram partition into 8 operator lanes, linking local presheaf sections directly to spatial GLB voxels.
             </p>
+
+            <div class="math-block">
+                <p><strong>EPdT path structure:</strong> A walk on \(\mathbb{Z}^2\) advances by unit cardinal steps and permits self-intersection. Its motile area is an order-sensitive, discrete Green-type observable: the same steps in a different order can produce a different value. Degree-four plus vertices act as local closure surrogates, while higher tetra structures are detected directly from the walk geometry.</p>
+                <p><strong>Integer motif benchmark:</strong> For \(n=-2,\ldots,5\), \(k_n=|3n-2|\) gives \((8,5,2,1,4,7,10,13)\) and perimeter \(P=\sum k_n=50\). The EPdT example pairs this with area \(A=116\), so its seam ratio is \(P/A=25/58\approx0.431\); the distinct product \(A\cdot P=5{,}800\) can be carried as a 26DVI reference score.</p>
+                <p><strong>Changes Sieve:</strong> Each replay index receives a six-line binary state \((2^6 = 64)\), a King Wen ordering, and annotations for resonance, response, recurrence class, and Pareto depth. Those annotations induce reproducible partial orderings without replacing the path's geometric invariants.</p>
+                <p><strong>Etales-space / sheaf-topos link:</strong> In the standard étale-space construction, a sheaf over a base space is represented by germs of its local sections, with a locally homeomorphic projection back to the base. Here this gives a geometric reading of the fiber/presheaf language; it is distinct from the EPdT path and sieve calculations.</p>
+                $$E(\mathcal{F}) = \coprod_{x \in X} \mathcal{F}_x, \quad \pi([s]_x) = x, \quad \pi : E(\mathcal{F}) \to X \text{ is a local homeomorphism}.$$
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0;">Source: <em>Entwining-Path degree Theory</em>, Chapters 2–5 and 8 (including the page-19 benchmark); <em>Entwining Path Degree Theory II: Pareto-Space and King Wen Orderings within the Lattice</em>, Abstract and §1.</p>
+            </div>
         </div>
     </div>
 
@@ -466,7 +475,7 @@
                 <tr>
                     <td>Node Representation</td>
                     <td>Sequential Memory Traversal</td>
-                    <td>\(\vert{}3n-2\vert{}\) \(k\text{Motif}\) Moshidori Voxels (\(n \in \{-2, 5\}\))</td>
+                    <td>\(\vert{}3n-2\vert{}\) \(k\text{Motif}\) Moshidori Voxels (\(n \in \{-2, -1, \ldots, 5\}\))</td>
                 </tr>
                 <tr>
                     <td>Tail Topology</td>
@@ -476,7 +485,7 @@
                 <tr>
                     <td>Interpolation Field</td>
                     <td>Continuous State Integrator</td>
-                    <td>6-Fold Étale Fiber Presheaf (\(p_i = 2x - 3y_i\))</td>
+                    <td>6-Fold Etales-space Fiber Presheaf (\(p_i = 2x - 3y_i\))</td>
                 </tr>
             </tbody>
         </table>
