@@ -396,7 +396,6 @@
     <footer>
         &ldquo;Zeus, who guided men to think, who has laid it down that wisdom comes through suffering.&rdquo; &mdash; Aeschylus, <em>Agamemnon</em>
     </footer>
-
     <script>
         // Access Gate Logic (Target answer = 116)
         function verifyGate() {
@@ -411,12 +410,10 @@
             }
         }
 
-        // Allow Enter key to submit gate
         document.getElementById('gate-input').addEventListener('keypress', function (e) {
             if (e.key === 'Enter') verifyGate();
         });
 
-        // Canvas Simulator
         let canvas, ctx;
         let animFrame;
         let angle = 0;
@@ -424,7 +421,6 @@
         function initCanvas() {
             canvas = document.getElementById('sim-canvas');
             ctx = canvas.getContext('2d');
-            // Set internal dimensions
             canvas.width = canvas.offsetWidth;
             canvas.height = canvas.offsetHeight;
             draw();
@@ -440,7 +436,7 @@
 
             const mode = document.getElementById('mode-select').value;
             const eps = parseFloat(document.getElementById('epsilon-slider').value);
-            const cx = canvas.width / 2;
+            const cx = (canvas.width / 2) - 30; // Slightly left-aligned to clear right sprite pane
             const cy = canvas.height / 2;
 
             angle += 0.02;
@@ -456,41 +452,84 @@
             }
 
             if (mode === 'epdt') {
-                // EpDT Render: Neon Green / Purple Square Nodes with Dual Sprouting Tails
+                // Main Node Cluster
                 const numNodes = 5;
                 for (let i = 0; i < numNodes; i++) {
                     const a = angle + (i * (Math.PI * 2 / numNodes));
-                    const r = 80 + Math.sin(angle * 2 + i) * 20;
+                    const r = 70 + Math.sin(angle * 2 + i) * 18;
                     const nx = cx + Math.cos(a) * r;
                     const ny = cy + Math.sin(a) * r;
 
-                    // Dual Sprouting Epsilon Tails
+                    // Tail 1 (Purple)
                     ctx.strokeStyle = '#b026ff';
                     ctx.lineWidth = 2;
-
-                    // Tail 1
                     ctx.beginPath();
                     ctx.moveTo(nx, ny);
                     ctx.quadraticCurveTo(nx + 30 * Math.cos(a + 0.5), ny + 30 * Math.sin(a + 0.5), nx + (40 + eps * 5) * Math.cos(a + 0.8), ny + (40 + eps * 5) * Math.sin(a + 0.8));
                     ctx.stroke();
 
-                    // Tail 2 (Second Sprouting Tail)
+                    // Tail 2 (Neon Green Sprouting Tail)
                     ctx.strokeStyle = '#00ff66';
                     ctx.beginPath();
                     ctx.moveTo(nx, ny);
                     ctx.quadraticCurveTo(nx - 20 * Math.sin(a), ny - 20 * Math.cos(a), nx - (35 + eps * 4) * Math.sin(a + 0.3), ny - (35 + eps * 4) * Math.cos(a + 0.3));
                     ctx.stroke();
 
-                    // Square kMotif Node
+                    // Square kMotif Core Node
                     ctx.fillStyle = '#00ff66';
                     ctx.shadowColor = '#00ff66';
                     ctx.shadowBlur = 10;
                     const sz = 14 + eps;
                     ctx.fillRect(nx - sz / 2, ny - sz / 2, sz, sz);
-                    ctx.shadowBlur = 0; // reset
+                    ctx.shadowBlur = 0;
                 }
+
+                // --- Off-Pane kMotif Sprites (Right Side: Globular Regions 40 & 70) ---
+                const rightPaneX = canvas.width - 55;
+
+                // Globular Region Sprite 1 (Omega 40)
+                const spr1Y = cy - 65 + Math.sin(angle * 1.5) * 8;
+                ctx.fillStyle = '#130a24';
+                ctx.strokeStyle = '#00ff66';
+                ctx.lineWidth = 1.5;
+                ctx.shadowColor = '#00ff66';
+                ctx.shadowBlur = 6;
+                ctx.fillRect(rightPaneX - 16, spr1Y - 16, 32, 32);
+                ctx.strokeRect(rightPaneX - 16, spr1Y - 16, 32, 32);
+                ctx.shadowBlur = 0;
+
+                ctx.fillStyle = '#00ff66';
+                ctx.font = '10px monospace';
+                ctx.fillText('Ω₄₀', rightPaneX - 10, spr1Y + 3);
+
+                // Globular Region Sprite 2 (Omega 70)
+                const spr2Y = cy + 65 - Math.sin(angle * 1.5) * 8;
+                ctx.fillStyle = '#130a24';
+                ctx.strokeStyle = '#b026ff';
+                ctx.lineWidth = 1.5;
+                ctx.shadowColor = '#b026ff';
+                ctx.shadowBlur = 6;
+                ctx.fillRect(rightPaneX - 16, spr2Y - 16, 32, 32);
+                ctx.strokeRect(rightPaneX - 16, spr2Y - 16, 32, 32);
+                ctx.shadowBlur = 0;
+
+                ctx.fillStyle = '#b026ff';
+                ctx.font = '10px monospace';
+                ctx.fillText('Ω₇₀', rightPaneX - 10, spr2Y + 3);
+
+                // Subtly connect off-pane sprites to central system
+                ctx.strokeStyle = 'rgba(176, 38, 255, 0.25)';
+                ctx.setLineDash([3, 3]);
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(rightPaneX, spr1Y);
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(rightPaneX, spr2Y);
+                ctx.stroke();
+                ctx.setLineDash([]); // Reset line dash
+
             } else {
-                // SdPH Render: State-Dependent Path Trace
+                // SdPH Render Mode
                 ctx.strokeStyle = '#00ff66';
                 ctx.lineWidth = 3;
                 ctx.shadowColor = '#00ff66';
