@@ -56,6 +56,20 @@
     }
 
     .subtitle { margin: 8px 0 0; color: var(--muted); }
+    .site-home {
+      padding: 8px 12px;
+      color: var(--teal);
+      border: 1px solid rgba(133, 166, 230, .34);
+      border-radius: 9px;
+      background: rgba(36, 52, 86, .65);
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .site-home:hover { border-color: var(--teal); background: rgba(49, 77, 124, .78); }
+    .site-home:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
     .benchmark {
       padding: 8px 12px;
       color: #d7ceff;
@@ -224,6 +238,7 @@
         <h1>darkTetra05c <span style="color:#51dfc7">/</span> Draco Field</h1>
         <p class="subtitle">An orbitable 3D radial pathfield with seed-placement gameplay between two Shramm towers.</p>
       </div>
+      <a class="site-home" href="../">Back to Theoretics</a>
       <div class="benchmark" title="Reference area from the pathfield site's EpDT benchmark">EpDT reference area: 116</div>
     </header>
 
