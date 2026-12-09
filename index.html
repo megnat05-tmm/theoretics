@@ -268,6 +268,16 @@
             color: #6d8cff;
         }
 
+        .game-launch {
+            color: var(--neon-cyan);
+            text-decoration: none;
+        }
+
+        .game-launch:hover,
+        .game-launch:focus-visible {
+            text-decoration: underline;
+        }
+
         .canvas-hint {
             position: absolute;
             bottom: 10px;
@@ -417,6 +427,7 @@
             <div class="canvas-status" id="sim-status" role="status" aria-live="polite">
                 EpDT: spiroid presheaf and moshidori gatefigures
             </div>
+            <p class="canvas-status"><a class="game-launch" href="./darkTetra05c/">Play darkTetra05c: Draco Field strategy prototype</a></p>
 
             <div class="operator-strip">
                 <span class="op-badge">0: courante-accent (8)</span>
